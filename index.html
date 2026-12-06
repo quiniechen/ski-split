@@ -283,6 +283,7 @@ textarea.copy{min-height:130px;margin-top:4px}
     <label for="nOwner" style="margin-top:14px">② 主揪密碼（只有你知道，至少 6 碼）</label><input id="nOwner" type="password" style="text-align:left;margin-top:0">
     <label for="nOwner2" style="margin-top:14px">③ 再輸入一次主揪密碼</label><input id="nOwner2" type="password" style="text-align:left;margin-top:0">
     <button class="btn pri" type="submit" id="nBtn" style="margin-top:16px">建立旅程</button>
+    <button class="btn" type="button" id="nHave" style="margin-top:8px">已經建立過旅程了？直接登入</button>
   </form>
   <div class="msg" id="gMsg"></div>
 </div></div>
@@ -681,9 +682,14 @@ addEventListener('hashchange',route);
 
 /* ---------- import (one-time, from #import= link) ---------- */
 let pendingImport=null;
-try{const h=location.hash;if(h.startsWith('#import=')){pendingImport=JSON.parse(decodeURIComponent(escape(atob(h.slice(8)))));history.replaceState(null,'',location.pathname+'#setup')}}catch{pendingImport=null}
-function renderImport(){const b=$('#importBox');if(!pendingImport||!isOwner){b.innerHTML='';return}
-  b.innerHTML=`<h3>匯入舊資料</h3><div class="banner">要匯入 ${pendingImport.members.length} 位成員、${pendingImport.expenses.length} 筆帳目嗎？（同 ID 的資料會被覆蓋）</div><button class="btn pri" id="doImport" type="button">匯入</button>`}
+function parseImport(str){let t=String(str||'').trim();const i=t.indexOf('import=');if(i>=0)t=t.slice(i+7);try{t=decodeURIComponent(t)}catch{}t=t.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';
+  const o=JSON.parse(decodeURIComponent(escape(atob(t))));if(!Array.isArray(o.members)||!Array.isArray(o.expenses))throw 0;return o}
+try{const h=location.hash;if(h.includes('import=')){pendingImport=parseImport(h);history.replaceState(null,'',location.pathname+'#setup')}}catch{pendingImport=null}
+function renderImport(){const b=$('#importBox');if(!isOwner){b.innerHTML='';return}
+  if(b.contains(document.activeElement))return;
+  b.innerHTML=`<h3>匯入舊資料</h3>`+(pendingImport?`<div class="banner">要匯入 ${pendingImport.members.length} 位成員、${pendingImport.expenses.length} 筆帳目嗎？（同 ID 的資料會被覆蓋）</div><button class="btn pri" id="doImport" type="button">匯入</button>`:
+   `<p class="note" style="margin-top:0">把 Claude 給你的匯入碼（或整段匯入連結）貼在下面：</p><textarea id="impCode" rows="3" style="min-height:80px;font-size:13px" placeholder="貼上匯入碼"></textarea><button class="btn" id="chkImport" type="button" style="margin-top:8px">讀取匯入碼</button>`)}
+$('#importBox').addEventListener('click',e=>{if(e.target.id!=='chkImport')return;try{pendingImport=parseImport($('#impCode').value);document.activeElement?.blur?.();$('#importBox').innerHTML='';renderImport()}catch{toast('匯入碼讀不到，請確認有完整複製')}});
 $('#importBox').addEventListener('click',async e=>{if(e.target.id!=='doImport'||!pendingImport)return;e.target.disabled=true;
   try{const P=pendingImport;let b=writeBatch(fs),n=0;
     for(const m of P.members){b.set(D('members/'+m.id),{name:String(m.name).slice(0,20),uid:null,at:Number(m.at)||Date.now()});n++}
@@ -721,6 +727,7 @@ async function doImport(){const P=pendingImport;let b=writeBatch(fs);
   for(const m of P.members)b.set(D('members/'+m.id),{name:String(m.name).slice(0,20),uid:null,at:Number(m.at)||Date.now()});
   for(const x of P.expenses){const d={...x};delete d.id;d.by=myId;d.updBy=myId;b.set(D('expenses/'+x.id),d)}
   await b.commit();pendingImport=null;}
+$('#nHave').onclick=()=>{$('#gNew').hidden=true;$('#gForm').hidden=false;$('#gMsg').textContent='';$('#gPass').focus()};
 $('#gNew').addEventListener('submit',async ev=>{ev.preventDefault();
   const p=$('#nTrip').value.trim(),o=$('#nOwner').value,o2=$('#nOwner2').value,msg=t=>$('#gMsg').textContent=t;
   if(p.length<4)return msg('旅程密碼至少 4 碼');if(o.length<6)return msg('主揪密碼至少 6 碼');if(o!==o2)return msg('兩次主揪密碼不一樣');if(o===p)return msg('主揪密碼不能跟旅程密碼一樣');
