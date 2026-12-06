@@ -133,7 +133,7 @@ textarea.copy{min-height:130px;margin-top:4px}
 .join .cl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
 .join .cl button{font:inherit;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;min-height:40px;cursor:pointer;color:var(--ink)}
 .inl{display:flex;gap:8px}.inl .btn{width:auto;flex:none}
-.gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
+.app.locked{visibility:hidden}.gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
 .gbox{width:100%;max-width:340px;text-align:center}.gbox h2{margin:8px 0 4px}.gbox input{text-align:center;font-size:18px;margin-top:14px}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--sb));transform:translateX(-50%);background:light-dark(#37352f,#e6e6e4);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;white-space:nowrap}
 .toast.show{opacity:1}
@@ -158,7 +158,7 @@ textarea.copy{min-height:130px;margin-top:4px}
 @media(min-width:600px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}.sheet{height:min(88vh,860px);bottom:4vh;border-radius:16px}}
 </style></head>
 <body>
-<div class="app">
+<div class="app locked" id="app">
   <header class="bar">
     <div class="ic" aria-hidden="true">⛷️</div>
     <div style="min-width:0"><h1 id="tripName">滑雪之旅</h1><div class="sub" id="tripSub">連線中…</div></div>
@@ -270,11 +270,22 @@ textarea.copy{min-height:130px;margin-top:4px}
 <div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-label="使用教學"><div class="hole" id="hole"></div>
   <div class="card" id="tcard"><button class="skip" id="tSkip" type="button">略過</button><h4 id="tT"></h4><p id="tP"></p>
   <div class="ft"><div class="dots" id="tDots"></div><button type="button" id="tPrev">上一步</button><button type="button" class="nx" id="tNext">下一步</button></div></div></div>
-<div class="gate" id="gate" hidden><div class="gbox"><div style="font-size:54px">⛷️</div><h2>滑雪旅行分帳</h2><p class="note" id="gSub">請輸入旅程密碼（問主揪）</p>
-  <form id="gForm" autocomplete="off"><input id="gPass" type="password" placeholder="旅程密碼"><button class="btn pri" type="submit" id="gBtn" style="margin-top:10px">進入</button></form>
-  <div id="gCreate" hidden style="margin-top:18px;text-align:left"><div class="banner">找不到這個旅程。如果你是主揪、要建立新旅程，請設定主揪密碼（之後用來改設定、移除成員、修改所有人的帳）：</div>
-   <input id="gOwner" type="password" placeholder="設定主揪密碼（至少 6 碼）"><button class="btn" id="gMake" type="button" style="margin-top:8px">建立新旅程</button></div>
-  <div class="msg" id="gMsg"></div></div></div>
+<div class="gate" id="gate" hidden><div class="gbox">
+  <div style="font-size:54px">⛷️</div><h2>滑雪旅行分帳</h2>
+  <form id="gForm" autocomplete="off">
+    <p class="note">請輸入旅程密碼（問主揪）</p>
+    <input id="gPass" type="password" placeholder="旅程密碼">
+    <button class="btn pri" type="submit" id="gBtn" style="margin-top:10px">進入</button>
+  </form>
+  <form id="gNew" autocomplete="off" hidden style="text-align:left">
+    <p class="note" style="text-align:center">主揪專用：第一次建立旅程<span id="gImpNote"></span></p>
+    <label for="nTrip" style="margin-top:14px">① 旅程密碼（要給朋友的）</label><input id="nTrip" type="text" placeholder="例如 hakuba2027" style="text-align:left;margin-top:0">
+    <label for="nOwner" style="margin-top:14px">② 主揪密碼（只有你知道，至少 6 碼）</label><input id="nOwner" type="password" style="text-align:left;margin-top:0">
+    <label for="nOwner2" style="margin-top:14px">③ 再輸入一次主揪密碼</label><input id="nOwner2" type="password" style="text-align:left;margin-top:0">
+    <button class="btn pri" type="submit" id="nBtn" style="margin-top:16px">建立旅程</button>
+  </form>
+  <div class="msg" id="gMsg"></div>
+</div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script type="module">
@@ -682,13 +693,13 @@ $('#importBox').addEventListener('click',async e=>{if(e.target.id!=='doImport'||
 
 /* ---------- connect ---------- */
 function setStatus(msg){const s=$('#status');s.innerHTML=msg?`<div class="banner">${esc(msg)}</div>`:''}
-function showGate(msg){$('#gate').hidden=false;$('#gMsg').textContent=msg||'';$('#gBtn').disabled=false;$('#gCreate').hidden=true;setTimeout(()=>$('#gPass').focus(),100)}
+function showGate(msg){$('#app').classList.add('locked');$('#gate').hidden=false;const nw=!!pendingImport||location.hash==='#create';$('#gForm').hidden=nw;$('#gNew').hidden=!nw;$('#gImpNote').textContent=pendingImport?`，並匯入 ${pendingImport.members.length} 位成員、${pendingImport.expenses.length} 筆帳`:'';$('#gMsg').textContent=msg||'';$('#gBtn').disabled=false;$('#nBtn').disabled=false;setTimeout(()=>(nw?$('#nTrip'):$('#gPass')).focus(),100)}
 let unsubs=[];
 async function openTrip(pass,{silent}={}){
   tripKey=await keyOf(pass);base='trips/'+tripKey;
   let snap;try{snap=await getDoc(doc(fs,base))}catch(e){if(!silent)$('#gMsg').textContent='連線失敗：'+(e?.code||'請檢查網路');return 'err'}
   if(!snap.exists())return 'missing';
-  LS.set('ski-p',pass);$('#gate').hidden=true;db=true;canWrite=true;
+  LS.set('ski-p',pass);$('#gate').hidden=true;$('#app').classList.remove('locked');db=true;canWrite=true;
   unsubs.forEach(u=>u());let first=true;
   const timer=setTimeout(()=>setStatus('資料暫時連不上，畫面可能不是最新的。'),10000);
   const ok=()=>{clearTimeout(timer);setStatus();if(first){first=false;maybeAutoTour()}};
@@ -704,17 +715,28 @@ async function openTrip(pass,{silent}={}){
 $('#gForm').addEventListener('submit',async ev=>{ev.preventDefault();const p=$('#gPass').value.trim();if(!p)return;
   $('#gBtn').disabled=true;$('#gMsg').textContent='檢查中…';
   const r=await openTrip(p);$('#gBtn').disabled=false;
-  if(r==='missing'){$('#gMsg').textContent='';$('#gCreate').hidden=false;$('#gSub').textContent='密碼不對？請再確認一次。'}
+  if(r==='missing')$('#gMsg').textContent='找不到這個旅程，請向主揪確認旅程密碼。';
   else if(r==='ok')$('#gMsg').textContent=''});
-$('#gMake').onclick=async()=>{const p=$('#gPass').value.trim(),o=$('#gOwner').value;
-  if(p.length<4){$('#gMsg').textContent='旅程密碼至少 4 碼';return}if(o.length<6){$('#gMsg').textContent='主揪密碼至少 6 碼';return}
-  $('#gMake').disabled=true;$('#gMsg').textContent='建立中…';
-  try{const k=await keyOf(p),bp='trips/'+k,b=writeBatch(fs);
+async function doImport(){const P=pendingImport;let b=writeBatch(fs);
+  for(const m of P.members)b.set(D('members/'+m.id),{name:String(m.name).slice(0,20),uid:null,at:Number(m.at)||Date.now()});
+  for(const x of P.expenses){const d={...x};delete d.id;d.by=myId;d.updBy=myId;b.set(D('expenses/'+x.id),d)}
+  await b.commit();pendingImport=null;}
+$('#gNew').addEventListener('submit',async ev=>{ev.preventDefault();
+  const p=$('#nTrip').value.trim(),o=$('#nOwner').value,o2=$('#nOwner2').value,msg=t=>$('#gMsg').textContent=t;
+  if(p.length<4)return msg('旅程密碼至少 4 碼');if(o.length<6)return msg('主揪密碼至少 6 碼');if(o!==o2)return msg('兩次主揪密碼不一樣');if(o===p)return msg('主揪密碼不能跟旅程密碼一樣');
+  $('#nBtn').disabled=true;msg('建立中…');
+  try{const k=await keyOf(p),bp='trips/'+k;
+    const ex=await getDoc(doc(fs,bp));if(ex.exists()){$('#nBtn').disabled=false;return msg('這組旅程密碼已經有旅程了，請換一組，或回到一般入口登入。')}
+    const b=writeBatch(fs);
     b.set(doc(fs,bp+'/secret/owner'),{h:await ownerHash(o)});
     b.set(doc(fs,bp+'/owners/'+myId),{h:await ownerHash(o),at:Date.now()});
     b.set(doc(fs,bp),{name:'滑雪之旅',start:'',end:'',base:'TWD',rates:{TWD:1,JPY:0.21,USD:32,KRW:0.023},created:Date.now()});
-    await b.commit();await openTrip(p);toast('旅程建立完成！');if(pendingImport)location.hash='#setup'}
-  catch(e){$('#gMsg').textContent='建立失敗：'+(e?.code||'');$('#gMake').disabled=false}};
+    await b.commit();
+    const r=await openTrip(p);if(r!=='ok')throw {code:'open-failed'};
+    if(pendingImport){msg('匯入資料中…');await doImport()}
+    history.replaceState(null,'',location.pathname+'#ledger');route();
+    toast('旅程建立完成！請點你的名字');}
+  catch(e){$('#nBtn').disabled=false;msg('建立失敗：'+(e?.code||'請再試一次'))}});
 route();renderAll();setStatus('連線中…');
 onAuthStateChanged(fauth,async u=>{
   if(!u){signInAnonymously(fauth).catch(e=>setStatus('登入失敗：'+(e?.code||'')+'（請確認 Firebase 已開啟匿名登入）'));return}
