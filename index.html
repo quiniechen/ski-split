@@ -119,6 +119,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .row2 select{width:auto;min-height:38px}
 .row2 .btn{width:auto;min-height:38px;font-size:14px}
 textarea.copy{min-height:130px;margin-top:4px}
+.verify{margin:14px 0;background:var(--bg2);border-radius:12px;padding:10px 14px}.verify summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.verify ul{margin:8px 0;padding-left:20px;font-size:14px}.verify li{margin:4px 0}.verify table{font-size:13px;margin-top:6px}
 .brow{display:grid;grid-template-columns:88px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
 .brow .bb{height:10px;border-radius:5px;background:var(--bg2);overflow:hidden}.brow .bb i{display:block;height:100%;border-radius:5px}
 .brow span:last-child{text-align:right}
@@ -190,6 +191,7 @@ textarea.copy{min-height:130px;margin-top:4px}
       <div id="balBars"></div>
       <h3>建議怎麼還（最少轉帳次數）</h3>
       <div id="xfers"></div>
+      <details class="verify" id="verify"><summary>🔍 驗算</summary><div id="verifyBody"></div></details>
       <p class="note">按「已還款」會在帳目裡新增一筆轉帳紀錄，旅途中隨時可以先部分結清；記錯的話，到帳目點那筆轉帳就能刪除。</p>
     </section>
 
@@ -339,12 +341,29 @@ function balances(){
   for(const k in b)b[k].net=b[k].paid-b[k].share;
   return b;
 }
-function transfers(b){
-  const cr=[],dr=[];for(const k in b){const n=b[k].net;if(n>0.5)cr.push([k,n]);else if(n<-0.5)dr.push([k,-n])}
-  cr.sort((a,c)=>c[1]-a[1]);dr.sort((a,c)=>c[1]-a[1]);
+function greedy(items){ // items: [[id,cents]] summing to 0
+  const cr=items.filter(x=>x[1]>0).map(x=>[...x]).sort((a,c)=>c[1]-a[1]),dr=items.filter(x=>x[1]<0).map(x=>[x[0],-x[1]]).sort((a,c)=>c[1]-a[1]);
   const out=[];let i=0,j=0;
-  while(i<dr.length&&j<cr.length){const x=Math.min(dr[i][1],cr[j][1]);out.push({from:dr[i][0],to:cr[j][0],amt:x});dr[i][1]-=x;cr[j][1]-=x;if(dr[i][1]<0.5)i++;if(cr[j][1]<0.5)j++}
+  while(i<dr.length&&j<cr.length){const x=Math.min(dr[i][1],cr[j][1]);if(x>0)out.push({from:dr[i][0],to:cr[j][0],amt:x/100});dr[i][1]-=x;cr[j][1]-=x;if(dr[i][1]<=0)i++;if(cr[j][1]<=0)j++}
   return out;
+}
+function transfers(b){
+  // 以「分」為單位的整數，避免小數誤差；四捨五入差額歸給金額最大的人，總和必為 0
+  let items=Object.keys(b).map(k=>[k,Math.round(b[k].net*100)]).filter(x=>Math.abs(x[1])>=50);
+  if(!items.length){transfers.info={n:0,groups:0,optimal:true};return []}
+  const diff=items.reduce((a,x)=>a+x[1],0);if(diff){items.sort((a,c)=>Math.abs(c[1])-Math.abs(a[1]));items[0][1]-=diff}
+  const n=items.length;
+  if(n>20){transfers.info={n,groups:1,optimal:false};return greedy(items)}
+  // 找出最多可以切成幾組「各自加總為 0」的人；轉帳數 = 人數 − 組數，這是理論最小值
+  const N=1<<n,sum=new Float64Array(N),dp=new Int8Array(N);
+  for(let m=1;m<N;m++){const low=m&-m,i=31-Math.clz32(low);sum[m]=sum[m^low]+items[i][1];
+    let best=0;for(let k=0;k<n;k++)if(m>>k&1){const v=dp[m^(1<<k)];if(v>best)best=v}
+    dp[m]=best+(sum[m]===0?1:0)}
+  const groups=[];let cur=[],m=N-1;
+  while(m){const need=dp[m]-(sum[m]===0?1:0);let k=0;while(!((m>>k&1)&&dp[m^(1<<k)]===need))k++;
+    cur.push(items[k]);m^=1<<k;if(sum[m]===0){groups.push(cur);cur=[]}}
+  transfers.info={n,groups:groups.length,optimal:true};
+  return groups.flatMap(greedy);
 }
 const groupTotal=()=>expenses.filter(e=>e.type!=='transfer').reduce((a,e)=>a+sign(e)*baseAmt(e),0);
 
@@ -411,6 +430,18 @@ function renderSettle(){
     n>0?`<div class="bal"><div class="l"><span class="nm">${esc(memName(k))}</span></div><div class="r"><i style="width:${w}%;background:var(--okbg)"></i><span class="am num pos">+${esc(f(n))}</span></div></div>`:
     `<div class="bal"><div class="l"><span class="am num neg">${esc(f(n))}</span><i style="width:${w}%;background:var(--redbg)"></i></div><div class="r"><span class="nm">${esc(memName(k))}</span></div></div>`}).join(''):'<div class="empty">尚無成員</div>';
   renderSettle.xs=xs;
+  { const ids2=Object.keys(b),sumNet=ids2.reduce((a,k)=>a+b[k].net,0),after={};ids2.forEach(k=>after[k]=b[k].net);
+    xs.forEach(x=>{after[x.from]+=x.amt;after[x.to]-=x.amt});
+    const maxLeft=Math.max(0,...ids2.map(k=>Math.abs(after[k]))),info=transfers.info||{n:0,groups:0};
+    const ok=v=>v?'✅':'⚠️';
+    $('#verifyBody').innerHTML=`<ul>
+      <li>${ok(Math.abs(sumNet)<1)} 所有人淨額加總 = ${esc(fmt(sumNet))}（應為 0，代表錢沒有多算或少算）</li>
+      <li>${ok(maxLeft<1)} 照建議轉帳後，每個人剩下的差額最多 ${esc(fmt(maxLeft))}（應為 0）</li>
+      <li>${ok(info.optimal)} 共 ${xs.length} 筆轉帳：${info.n} 位不是兩清，最多能分成 ${info.groups} 組各自抵銷，最少需要 ${info.n}−${info.groups} = ${info.n-info.groups} 筆${info.optimal?'，已是最少次數':''}</li></ul>
+      <table><thead><tr><th>成員</th><th class="n">淨額</th><th class="n">轉出</th><th class="n">收到</th><th class="n">轉帳後</th></tr></thead><tbody>${
+      ids2.filter(k=>Math.abs(b[k].net)>=0.5).sort((a,c)=>b[c].net-b[a].net).map(k=>{const o=xs.filter(x=>x.from===k).reduce((a,x)=>a+x.amt,0),r=xs.filter(x=>x.to===k).reduce((a,x)=>a+x.amt,0);
+      return `<tr><td>${esc(memName(k))}</td><td class="n num">${esc(fmt(b[k].net))}</td><td class="n num">${o?esc(fmt(o)):''}</td><td class="n num">${r?esc(fmt(r)):''}</td><td class="n num">${esc(fmt(after[k]))}</td></tr>`}).join('')}</tbody></table>
+      <p class="note">淨額 = 先付 − 應分攤（正數別人要還你，負數你要轉出）。轉帳後 = 淨額 + 轉出 − 收到。</p>`; }
   $('#xfers').innerHTML=xs.length?xs.map((x,i)=>`<div class="x"><div><div class="w"><b>${esc(memName(x.from))}</b><span class="ar">→</span><b>${esc(memName(x.to))}</b></div><div class="xa num">${esc(f(x.amt))}</div></div><button type="button" data-x="${i}" ${canWrite?'':'disabled'}>已還款</button></div>`).join(''):`<div class="empty"><div class="e">🤝</div>${expenses.length?'大家都兩清了':'記帳後這裡會算出誰該轉給誰'}</div>`;
 }
 function renderStats(){
