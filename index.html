@@ -114,7 +114,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .x .w{font-size:15px}.x .w b{font-weight:600}.x .ar{color:var(--faint);margin:0 6px}
 .x .xa{font-size:17px;font-weight:700;margin-top:2px}
 .x button{font:inherit;font-size:14px;font-weight:600;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:6px 12px;min-height:40px;cursor:pointer}
-.x button:disabled{opacity:.45}
+.x button:disabled{opacity:.45}.x button.remind{background:var(--card);color:var(--blue);border:1px solid var(--line)}
 .row2{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .row2 select{width:auto;min-height:38px}
 .row2 .btn{width:auto;min-height:38px;font-size:14px}
@@ -192,7 +192,7 @@ textarea.copy{min-height:130px;margin-top:4px}
       <h3>建議怎麼還（最少轉帳次數）</h3>
       <div id="xfers"></div>
       <details class="verify" id="verify"><summary>🔍 驗算</summary><div id="verifyBody"></div></details>
-      <p class="note">按「已還款」會在帳目裡新增一筆轉帳紀錄，旅途中隨時可以先部分結清；記錯的話，到帳目點那筆轉帳就能刪除。</p>
+      <p class="note">收到錢的人（或主揪）按「已還款」，會在帳目裡新增一筆轉帳紀錄，旅途中隨時可以先部分結清。付錢的人按「提醒對方確認」，會複製一段訊息方便貼到 LINE。記錯的話，到帳目點那筆轉帳就能刪除。</p>
     </section>
 
     <section id="v-stats">
@@ -418,6 +418,11 @@ function renderList(){
   $('#list').innerHTML=h;
 }
 function fmtDay(d){if(!d)return '未填日期';const t=new Date(d+'T00:00');if(isNaN(t))return d;return `${t.getMonth()+1}月${t.getDate()}日 週${'日一二三四五六'[t.getDay()]}`}
+function xBtn(x,i){const me=meMember()?.id;
+  if(!canWrite)return '';
+  if(isOwner||me===x.to)return `<button type="button" data-x="${i}">已還款</button>`;
+  if(me===x.from)return `<button type="button" class="remind" data-remind="${i}">提醒對方確認</button>`;
+  return '';}
 function renderSettle(){
   const b=balances(),xs=transfers(b);
   if(!sCur||meta.rates[sCur]==null)sCur=meta.base;
@@ -442,7 +447,7 @@ function renderSettle(){
       ids2.filter(k=>Math.abs(b[k].net)>=0.5).sort((a,c)=>b[c].net-b[a].net).map(k=>{const o=xs.filter(x=>x.from===k).reduce((a,x)=>a+x.amt,0),r=xs.filter(x=>x.to===k).reduce((a,x)=>a+x.amt,0);
       return `<tr><td>${esc(memName(k))}</td><td class="n num">${esc(fmt(b[k].net))}</td><td class="n num">${o?esc(fmt(o)):''}</td><td class="n num">${r?esc(fmt(r)):''}</td><td class="n num">${esc(fmt(after[k]))}</td></tr>`}).join('')}</tbody></table>
       <p class="note">淨額 = 先付 − 應分攤（正數別人要還你，負數你要轉出）。轉帳後 = 淨額 + 轉出 − 收到。</p>`; }
-  $('#xfers').innerHTML=xs.length?xs.map((x,i)=>`<div class="x"><div><div class="w"><b>${esc(memName(x.from))}</b><span class="ar">→</span><b>${esc(memName(x.to))}</b></div><div class="xa num">${esc(f(x.amt))}</div></div><button type="button" data-x="${i}" ${canWrite?'':'disabled'}>已還款</button></div>`).join(''):`<div class="empty"><div class="e">🤝</div>${expenses.length?'大家都兩清了':'記帳後這裡會算出誰該轉給誰'}</div>`;
+  $('#xfers').innerHTML=xs.length?xs.map((x,i)=>`<div class="x"><div><div class="w"><b>${esc(memName(x.from))}</b><span class="ar">→</span><b>${esc(memName(x.to))}</b></div><div class="xa num">${esc(f(x.amt))}</div></div>${xBtn(x,i)}</div>`).join(''):`<div class="empty"><div class="e">🤝</div>${expenses.length?'大家都兩清了':'記帳後這裡會算出誰該轉給誰'}</div>`;
 }
 function renderStats(){
   const b=balances(),tot=groupTotal(),days=new Set(expenses.filter(e=>e.type!=='transfer').map(e=>e.date)).size;
@@ -531,7 +536,9 @@ function updInfo(){
 }
 function clean(){const o={};for(const k in parts){if(!members.some(m=>m.id===k))continue;const v=mode==='equal'?1:Number(parts[k])||0;if(mode==='equal'||v>0)o[k]=v}return o}
 
-$('#typeSeg').onclick=e=>{if(ro)return;const t=e.target.dataset?.t;if(t){ftype=t;syncSheet()}};
+$('#typeSeg').onclick=e=>{if(ro)return;const t=e.target.dataset?.t;if(!t)return;ftype=t;
+  const me=meMember()?.id;if(t==='transfer'&&!editingId&&!isOwner&&me){$('#fTo').value=me;if($('#fPayer').value===me)$('#fPayer').value=members.find(m=>m.id!==me)?.id||me}
+  syncSheet()};
 $('#cats').onclick=e=>{const b=e.target.closest('[data-cat]');if(b){fcat=b.dataset.cat;syncSheet()}};
 $('#modeSeg').onclick=e=>{const m=e.target.dataset?.m;if(!m)return;mode=m;const ids=Object.keys(parts),amt=Number($('#fAmt').value)||0;parts={};
   ids.forEach(k=>parts[k]=m==='exact'?Math.round(amt/ids.length*100)/100:1);renderWho()};
@@ -559,6 +566,7 @@ $('#saveBtn').onclick=async()=>{
   const d={type:ftype,amount:amt,cur,rate,date:$('#fDate').value||today(),payer:$('#fPayer').value,note:$('#fNote').value.trim(),by:old?.by||myId,at:old?.at||Date.now(),upd:Date.now(),updBy:myId,to:ftype==='transfer'?$('#fTo').value:''};
   if(ftype==='transfer'){
     d.to=$('#fTo').value;if(d.to===d.payer)return msg('轉出和轉入不能是同一人');
+    if(!isOwner&&d.to!==meMember()?.id&&!(old&&old.by===myId))return msg('轉帳紀錄要由收款人或主揪登記：請把「轉給誰」選成你自己，或請收款人登記');
     d.title=$('#fTitle').value.trim()||'還款';d.mode='exact';d.parts={};d.cat='transfer';
   }else{
     d.title=$('#fTitle').value.trim();if(!d.title)return msg('請填品項');
@@ -587,6 +595,10 @@ $$('.search [data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;$$('.search 
 $('#q').oninput=e=>{q=e.target.value;renderList()};
 $('#myBal').onclick=()=>{location.hash='#settle'};
 $('#sCur').onchange=e=>{sCur=e.target.value;renderSettle()};
+$('#xfers').addEventListener('click',async e=>{const ri=e.target.dataset?.remind;if(ri==null)return;const x=renderSettle.xs[ri];if(!x)return;
+  const r=rateOf(sCur)||1,t=`我已經轉 ${fmt(x.amt/r,sCur)} 給 ${memName(x.to)} 了，請幫我在分帳網頁按「已還款」確認 🙏\n${location.origin+location.pathname}#settle`;
+  const a=$('#copyArea');a.value=t;
+  try{await navigator.clipboard.writeText(t);a.hidden=true;toast('已複製，貼到 LINE 給 '+memName(x.to))}catch{a.hidden=false;a.select();toast('請長按上方文字複製')}});
 $('#xfers').onclick=async e=>{const i=e.target.dataset?.x;if(i==null)return;const x=renderSettle.xs[i];if(!x)return;e.target.disabled=true;
   await w(()=>setDoc(D('expenses/'+uid()),{type:'transfer',title:'還款',amount:Math.round(x.amt*100)/100,cur:meta.base,rate:1,date:today(),payer:x.from,to:x.to,mode:'exact',parts:{},cat:'transfer',note:'',by:myId,at:Date.now(),upd:Date.now(),updBy:myId}),'已記錄還款')};
 $('#copyBtn').onclick=async()=>{
@@ -670,7 +682,7 @@ const TOUR=[
   {v:'ledger',sel:()=>$('#fab'),t:'④ 先付了錢？按 ＋',p:'可以記「支出」「收入」（例如押金退回）或「轉帳」。外幣直接輸入原幣金額，會自動換算台幣；分法有平分、按份數、指定金額。'},
   {v:'ledger',sel:()=>$('#list .item')||$('#list'),t:'⑤ 查看與修改帳目',p:'點任何一筆就能看明細。自己記的帳可以修改或刪除，別人記的只能看。'},
   {v:'settle',sel:()=>$('#balBars'),t:'⑥ 結算：每人收支',p:'綠色長條是可以收回的錢，紅色是要付的錢。上方可以切換用台幣或日圓顯示。'},
-  {v:'settle',sel:()=>$('#xfers'),t:'⑦ 誰該轉給誰',p:'系統會算出最少的轉帳次數。轉完帳按「已還款」就會記錄下來，旅途中可以隨時先結清一部分。'},
+  {v:'settle',sel:()=>$('#xfers'),t:'⑦ 誰該轉給誰',p:'系統會算出最少的轉帳次數。收到錢的人按「已還款」確認；付錢的人可以按「提醒對方確認」，複製訊息傳給對方。'},
   {v:'settle',sel:()=>$('#copyBtn').parentElement,t:'⑧ 分享結果',p:'「複製到 LINE」可以直接貼到群組；「匯出 Excel」會下載完整明細。'},
   {v:'ledger',t:'🎉 準備好了！',p:'有任何疑問，隨時點右上角的「?」再看一次教學。祝大家滑得開心！'}
 ];

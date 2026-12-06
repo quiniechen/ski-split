@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function trip(t) { return /databases/$(database)/documents/trips/$(t); }
+    function isOwner(t) { return exists(/databases/$(database)/documents/trips/$(t)/owners/$(request.auth.uid)); }
+
+    match /trips/{t} {
+      // 只能用「旅程密碼算出來的 ID」直接讀取，不能列出所有旅程
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && !exists(trip(t))
+        && existsAfter(/databases/$(database)/documents/trips/$(t)/secret/owner)
+        && existsAfter(/databases/$(database)/documents/trips/$(t)/owners/$(request.auth.uid));
+      allow update: if signedIn() && isOwner(t);
+      allow delete: if false;
+
+      // 主揪密碼的雜湊值：任何人都讀不到
+      match /secret/{d} {
+        allow read: if false;
+        allow create: if signedIn() && d == 'owner' && !exists(trip(t))
+          && request.resource.data.keys().hasOnly(['h']);
+        allow update, delete: if false;
+      }
+
+      // 主揪名單：輸入正確主揪密碼才能把自己加進來
+      match /owners/{uid} {
+        allow get: if signedIn() && request.auth.uid == uid;
+        allow list: if false;
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.h == getAfter(/databases/$(database)/documents/trips/$(t)/secret/owner).data.h;
+        allow update: if false;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+
+      // 成員：大家都能新增；認領空的名字、改自己；只有主揪能移除或改別人
+      match /members/{m} {
+        allow read: if signedIn() && exists(trip(t));
+        allow create: if signedIn() && existsAfter(trip(t))
+          && (request.resource.data.uid == null || request.resource.data.uid == request.auth.uid);
+        allow update: if signedIn() && (
+          isOwner(t)
+          || resource.data.uid == request.auth.uid
+          || (resource.data.uid == null && request.resource.data.uid == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid'])));
+        allow delete: if signedIn() && isOwner(t);
+      }
+
+      // 帳目：大家都能新增；只能改／刪自己記的；主揪可以改全部
+      match /expenses/{e} {
+        allow read: if signedIn() && exists(trip(t));
+        // 轉帳紀錄（已還款）只能由收款人或主揪登記
+        allow create: if signedIn() && existsAfter(trip(t)) && request.resource.data.by == request.auth.uid
+          && (request.resource.data.type != 'transfer' || isOwner(t)
+              || get(/databases/$(database)/documents/trips/$(t)/members/$(request.resource.data.to)).data.uid == request.auth.uid);
+        allow update: if signedIn() && (isOwner(t) || resource.data.by == request.auth.uid)
+          && request.resource.data.by == resource.data.by;
+        allow delete: if signedIn() && (isOwner(t) || resource.data.by == request.auth.uid);
+      }
+    }
+  }
+}
