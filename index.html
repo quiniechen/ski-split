@@ -140,7 +140,9 @@ textarea.copy{min-height:130px;margin-top:4px}
 .join .cl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
 .join .cl button{font:inherit;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;min-height:40px;cursor:pointer;color:var(--ink)}
 .inl{display:flex;gap:8px}.inl .btn{width:auto;flex:none}
-.app.locked{visibility:hidden}.gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
+.app.locked{visibility:hidden}.li.cur{background:var(--t-blue)}.li .go{flex:1;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0;min-height:40px}
+.gcancel{margin-top:14px;background:none;border:0;color:var(--blue);font:inherit;font-size:15px;cursor:pointer;min-height:40px}
+.gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
 .gbox{width:100%;max-width:340px;text-align:center}.gbox h2{margin:8px 0 4px}.gbox input{text-align:center;font-size:18px;margin-top:14px}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--sb));transform:translateX(-50%);background:light-dark(#37352f,#e6e6e4);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;white-space:nowrap}
 .toast.show{opacity:1}
@@ -168,7 +170,7 @@ textarea.copy{min-height:130px;margin-top:4px}
 <div class="app locked" id="app">
   <header class="bar">
     <div class="ic" aria-hidden="true">⛷️</div>
-    <div style="min-width:0"><h1 id="tripName">滑雪之旅</h1><div class="sub" id="tripSub">連線中…</div></div>
+    <div style="min-width:0;cursor:pointer" id="tripHead" title="切換旅程"><h1 id="tripName">滑雪之旅</h1><div class="sub" id="tripSub">連線中…</div></div>
     <div class="bar-r"><div class="me" id="meChip" hidden></div><button class="help" id="helpBtn" type="button" aria-label="使用教學">?</button></div>
   </header>
   <main>
@@ -234,8 +236,10 @@ textarea.copy{min-height:130px;margin-top:4px}
       <h3>主揪登入</h3>
       <div id="ownerBox"></div>
       <div id="importBox"></div>
-      <h3>旅程</h3>
-      <button class="btn" id="leaveTrip" type="button">登出這個旅程</button>
+      <h3 id="tripsH">我的旅程</h3>
+      <div class="list" id="tripList"></div>
+      <div class="two" style="margin-top:10px"><button class="btn" id="newTrip" type="button">＋ 建立新旅程</button><button class="btn" id="joinTrip" type="button">輸入密碼加入</button></div>
+      <button class="btn" id="leaveTrip" type="button" style="margin-top:10px">登出目前旅程</button>
       <p class="note">資料存在主揪的 Firebase 資料庫，即時同步；沒網路時也能先記，連上線後會自動上傳。</p>
     </section>
   </main>
@@ -296,6 +300,7 @@ textarea.copy{min-height:130px;margin-top:4px}
     <button class="btn" type="button" id="nHave" style="margin-top:8px">已經建立過旅程了？直接登入</button>
   </form>
   <div class="msg" id="gMsg"></div>
+  <button type="button" class="gcancel" id="gCancel" hidden>← 回到目前旅程</button>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -491,7 +496,7 @@ function renderSetup(force){
     ${canWrite&&isOwner&&m.uid&&m.uid!==myId?`<button type="button" data-unclaim="${esc(m.id)}">解除認領</button>`:''}</div>`).join(''):'<div class="li note">還沒有成員</div>';
   $('#renameMe').disabled=!meMember();$('#switchMe').hidden=!meMember();
   const ob=$('#ownerBox');if(!ob.contains(document.activeElement))ob.innerHTML=isOwner?`<div class="li" style="background:var(--okbg);border-radius:12px"><div class="g">✅ 這支手機已是主揪身分</div><button type="button" id="ownerOut">登出主揪</button></div>`:`<div class="inl"><input id="ownerPass" type="password" placeholder="主揪密碼" autocomplete="off"><button class="btn" id="ownerIn" type="button">登入</button></div><p class="note">只有主揪需要：登入後可改旅程設定、移除成員、修改所有人的帳。</p>`;
-  renderImport();renderPay();
+  renderImport();renderPay();renderTrips();
 }
 function renderAll(){renderTop();renderJoin();renderList();renderSettle();renderStats();renderSetup()}
 
@@ -641,7 +646,7 @@ $('#memList').onclick=async e=>{const rm=e.target.dataset?.rm,un=e.target.datase
   if(un)await w(()=>updateDoc(D('members/'+un),{uid:null}),'已解除認領')};
 $('#renameMe').onclick=async()=>{const me=meMember(),n=$('#myName').value.trim();if(me&&n)await w(()=>updateDoc(D('members/'+me.id),{name:n}),'已更新')};
 $('#switchMe').onclick=async()=>{const me=meMember();if(me&&await w(()=>updateDoc(D('members/'+me.id),{uid:null}),'已解除認領'))location.hash='#ledger'};
-$('#leaveTrip').onclick=()=>{LS.del('ski-p');location.reload()};
+$('#leaveTrip').onclick=()=>{LS.del('ski-p');location.hash='';location.reload()};
 $('#ownerBox').addEventListener('click',async e=>{
   if(e.target.id==='ownerOut'){await w(()=>deleteDoc(D('owners/'+myId)),'已登出主揪');return}
   if(e.target.id==='ownerIn'){const p=$('#ownerPass').value;if(!p)return;
@@ -783,17 +788,38 @@ $('#importBox').addEventListener('click',async e=>{if(e.target.id!=='doImport'||
 function setStatus(msg){const s=$('#status');s.innerHTML=msg?`<div class="banner">${esc(msg)}</div>`:''}
 function showGate(msg){$('#app').classList.add('locked');$('#gate').hidden=false;const nw=!!pendingImport||location.hash==='#create';$('#gForm').hidden=nw;$('#gNew').hidden=!nw;$('#gImpNote').textContent=pendingImport?`，並匯入 ${pendingImport.members.length} 位成員、${pendingImport.expenses.length} 筆帳`:'';$('#gMsg').textContent=msg||'';$('#gBtn').disabled=false;$('#nBtn').disabled=false;setTimeout(()=>(nw?$('#nTrip'):$('#gPass')).focus(),100)}
 let unsubs=[];
+const getTrips=()=>{try{return JSON.parse(LS.get('ski-trips')||'[]')}catch{return []}};
+const saveTrips=t=>LS.set('ski-trips',JSON.stringify(t));
+function rememberTrip(pass,name){const t=getTrips().filter(x=>x.p!==pass);const old=getTrips().find(x=>x.p===pass);t.unshift({p:pass,name:name||old?.name||'旅程',last:Date.now()});saveTrips(t.slice(0,20))}
+function renderTrips(){const cur=LS.get('ski-p'),t=getTrips();if(cur&&!t.some(x=>x.p===cur))t.unshift({p:cur,name:meta.name});
+  $('#tripList').innerHTML=t.map((x,i)=>`<div class="li ${x.p===cur?'cur':''}"><button type="button" class="go" data-trip="${i}"><div>${esc(x.p===cur?meta.name:x.name)}</div><div class="s">${x.p===cur?'目前旅程':'點一下切換'}</div></button>${x.p===cur?'':`<button type="button" data-forget="${i}">移除</button>`}</div>`).join('')||'<div class="li note">還沒有旅程</div>';
+  renderTrips.list=t}
+function resetTripState(){unsubs.forEach(u=>u());unsubs=[];members=[];expenses=[];isOwner=false;editingId=null;meta={name:'',start:'',end:'',base:'TWD',rates:{TWD:1}};renderAll()}
+async function switchTrip(pass){closeSheet();setStatus('切換中…');resetTripState();const r=await openTrip(pass,{silent:true});
+  if(r==='ok'){location.hash='#ledger';toast('已切換到 '+(getTrips().find(x=>x.p===pass)?.name||'旅程'))}
+  else{setStatus();toast(r==='missing'?'找不到這個旅程（可能密碼改了）':'連線失敗');const c=LS.get('ski-p');if(c&&c!==pass)openTrip(c,{silent:true})}}
+function gateFor(mode){$('#app').classList.add('locked');$('#gate').hidden=false;$('#gForm').hidden=mode!=='join';$('#gNew').hidden=mode!=='create';$('#gImpNote').textContent='';$('#gMsg').textContent='';
+  $('#gCancel').hidden=!db;$('#nBtn').disabled=false;$('#gBtn').disabled=false;$('#gPass').value='';$('#nTrip').value='';$('#nOwner').value='';$('#nOwner2').value='';setTimeout(()=>(mode==='create'?$('#nTrip'):$('#gPass')).focus(),100)}
+$('#gCancel').onclick=()=>{$('#gate').hidden=true;$('#app').classList.remove('locked')};
+$('#newTrip').onclick=()=>gateFor('create');
+$('#joinTrip').onclick=()=>gateFor('join');
+$('#tripHead').onclick=()=>{location.hash='#setup';setTimeout(()=>$('#tripsH').scrollIntoView({block:'start'}),80)};
+$('#tripList').addEventListener('click',e=>{const g=e.target.closest('[data-trip]'),f=e.target.dataset?.forget;const L=renderTrips.list||[];
+  if(g){const x=L[g.dataset.trip];if(x&&x.p!==LS.get('ski-p'))switchTrip(x.p);return}
+  if(f!=null){const x=L[f];if(!x)return;if(e.target.dataset.c!=='1'){e.target.dataset.c='1';e.target.textContent='確認移除';return}
+    saveTrips(getTrips().filter(y=>y.p!==x.p));renderTrips();toast('已從這支手機移除（旅程資料不會被刪）')}});
 async function openTrip(pass,{silent}={}){
   tripKey=await keyOf(pass);base='trips/'+tripKey;
   let snap;try{snap=await getDoc(doc(fs,base))}catch(e){if(!silent)$('#gMsg').textContent='連線失敗：'+(e?.code||'請檢查網路');return 'err'}
   if(!snap.exists())return 'missing';
-  LS.set('ski-p',pass);$('#gate').hidden=true;$('#app').classList.remove('locked');db=true;canWrite=true;
+  if(db&&LS.get('ski-p')!==pass)resetTripState();
+  LS.set('ski-p',pass);rememberTrip(pass,snap.data()?.name);$('#gate').hidden=true;$('#app').classList.remove('locked');db=true;canWrite=true;
   unsubs.forEach(u=>u());let first=true;
   const timer=setTimeout(()=>setStatus('資料暫時連不上，畫面可能不是最新的。'),10000);
   const ok=()=>{clearTimeout(timer);setStatus();if(first){first=false;maybeAutoTour()}};
   const fail=e=>setStatus(e?.code==='permission-denied'?'沒有權限讀取這個旅程。':'資料連線中斷，請重新整理頁面。');
   unsubs=[
-    onSnapshot(doc(fs,base),s=>{if(s.exists()){const d=s.data();meta={name:d.name||'滑雪之旅',start:d.start||'',end:d.end||'',base:d.base||'TWD',rates:{...(d.rates||{TWD:1})}}}renderAll()},fail),
+    onSnapshot(doc(fs,base),s=>{if(s.exists()){const d=s.data();if(d.name)rememberTrip(pass,d.name);meta={name:d.name||'滑雪之旅',start:d.start||'',end:d.end||'',base:d.base||'TWD',rates:{...(d.rates||{TWD:1})}}}renderAll()},fail),
     onSnapshot(query(C('members'),orderBy('at')),s=>{members=s.docs.map(d=>({id:d.id,...d.data()}));renderAll()},fail),
     onSnapshot(C('expenses'),s=>{expenses=s.docs.map(d=>({id:d.id,type:'expense',...d.data()}));ok();renderAll()},fail),
     onSnapshot(D('owners/'+myId),s=>{isOwner=s.exists();renderAll()},()=>{isOwner=false;renderAll()})
