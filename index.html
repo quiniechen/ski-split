@@ -749,7 +749,7 @@ $('#tPrev').onclick=()=>ti>0&&tourShow(ti-1);
 $('#tSkip').onclick=tourEnd;
 addEventListener('resize',()=>tourPlace());
 addEventListener('keydown',e=>{if(ti<0)return;if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight')$('#tNext').click();else if(e.key==='ArrowLeft')$('#tPrev').click()});
-function maybeAutoTour(){let seen=false;try{seen=localStorage.getItem('ski-tour-v1')==='1'}catch{}if(!seen&&ti<0)setTimeout(tourStart,600)}
+function maybeAutoTour(){} // 不自動播放教學，只有按右上角「?」才開始
 
 /* ---------- routing ---------- */
 function route(){
