@@ -817,7 +817,7 @@ function gateFor(mode){$('#app').classList.add('locked');$('#gate').hidden=false
 $('#gCancel').onclick=()=>{$('#gate').hidden=true;$('#app').classList.remove('locked')};
 $('#newTrip').onclick=()=>gateFor('create');
 function inviteText(){const p=LS.get('ski-p')||'',u=location.origin+location.pathname;
-  return `🧳 加入「${meta.name||'旅程'}」分帳\n\n⭐ 請照順序做（很重要）\n① 點連結（會自動用 Safari／Chrome 打開）：\n${u}?openExternalBrowser=1#join=${encodeURIComponent(p)}\n② 加入主畫面\n　iPhone：分享鍵 →「加入主畫面」\n　Android：右上角 ⋮ →「加到主畫面」\n③ 之後都從主畫面的圖示打開，再點自己的名字\n\n👉 這樣才不會每次都要重選自己是誰\n\n・旅程密碼：${p}\n・不會用？按右上角「?」看教學\n・到「設定」填收款方式，方便大家還錢`}
+  return `🧳 加入「${meta.name||'旅程'}」分帳\n\n⭐ 請照順序做（很重要）\n① 點連結（會自動用 Safari／Chrome 打開）：\n${u}?openExternalBrowser=1#join=${encodeURIComponent(p)}\n② 加入主畫面\n　iPhone：分享鍵 →「加入主畫面」\n　Android：右上角 ⋮ →「加到主畫面」\n③ 之後都從主畫面的圖示打開，再點自己的名字\n\n👉 這樣才不會每次都要重選自己是誰\n\n・不會用？按右上角「?」看教學\n・到「設定」填收款方式，方便大家還錢`}
 $('#inviteBtn').onclick=async()=>{const t=inviteText();try{await navigator.clipboard.writeText(t)}catch{}toast('開啟 LINE，選群組送出');lineShare(t)};
 $('#joinTrip').onclick=()=>gateFor('join');
 $('#tripHead').onclick=()=>{location.hash='#setup';setTimeout(()=>$('#tripsH').scrollIntoView({block:'start'}),80)};
