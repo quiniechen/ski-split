@@ -113,6 +113,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .x{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;background:var(--bg2);border-radius:12px;margin-bottom:8px}
 .x .w{font-size:15px}.x .w b{font-weight:600}.x .ar{color:var(--faint);margin:0 6px}
 .x .xa{font-size:17px;font-weight:700;margin-top:2px}
+.pm{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:8px}
+.pm .tg{font-size:12.5px}.pm .acct{font-variant-numeric:tabular-nums;color:var(--ink)}
+.pm button.cp{background:none!important;color:var(--blue)!important;border:1px solid var(--line)!important;min-height:30px!important;padding:2px 10px!important;font-size:12.5px!important}
+.payf .ckl{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink);margin:0}
+.payf .ckl input{width:20px;height:20px;min-height:0;accent-color:var(--blue)}
+.payf .sub{padding-left:30px;margin-bottom:6px}
 .x button{font:inherit;font-size:14px;font-weight:600;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:6px 12px;min-height:40px;cursor:pointer}
 .x button:disabled{opacity:.45}.x button.remind{background:var(--card);color:var(--blue);border:1px solid var(--line)}
 .row2{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
@@ -186,7 +192,7 @@ textarea.copy{min-height:130px;margin-top:4px}
 
     <section id="v-settle">
       <h2>結算</h2>
-      <div class="row2"><span class="note">顯示幣別</span><select id="sCur"></select><button class="btn" id="copyBtn" type="button">複製到 LINE</button><button class="btn" id="xlsBtn" type="button">匯出 Excel</button></div>
+      <div class="row2"><span class="note">顯示幣別</span><select id="sCur"></select><button class="btn" id="copyBtn" type="button">傳到 LINE</button><button class="btn" id="xlsBtn" type="button">匯出 Excel</button></div>
       <textarea class="copy" id="copyArea" readonly hidden></textarea>
       <div id="balBars"></div>
       <h3>建議怎麼還（最少轉帳次數）</h3>
@@ -220,6 +226,8 @@ textarea.copy{min-height:130px;margin-top:4px}
       <p class="note" style="margin-top:0">大家都能新增成員，只有主揪能移除。朋友登入後點自己的名字就能認領。</p>
       <div class="list" id="memList"></div>
       <div class="inl" style="margin-top:10px"><input id="newMem" placeholder="新成員名字" maxlength="20"><button class="btn" id="addMem" type="button">新增</button></div>
+      <h3>我的收款方式</h3>
+      <div id="payBox"></div>
       <h3>我是誰</h3>
       <div class="inl"><input id="myName" maxlength="20"><button class="btn" id="renameMe" type="button">改名</button></div>
       <button class="btn" id="switchMe" type="button" style="margin-top:8px">這不是我（解除認領）</button>
@@ -418,6 +426,14 @@ function renderList(){
   $('#list').innerHTML=h;
 }
 function fmtDay(d){if(!d)return '未填日期';const t=new Date(d+'T00:00');if(isNaN(t))return d;return `${t.getMonth()+1}月${t.getDate()}日 週${'日一二三四五六'[t.getDay()]}`}
+function payLine(mid){const m=members.find(z=>z.id===mid),p=m?.pay;if(!p)return `<div class="pm">${esc(memName(mid))} 還沒填收款方式</div>`;
+  const t=[];
+  if(p.linepay)t.push(`<span class="tg" style="background:var(--t-green)">LINE Pay${p.linepayNote?'（'+esc(p.linepayNote)+'）':''}</span>`);
+  if(p.cashTWD)t.push(`<span class="tg" style="background:var(--t-yellow)">現金・台幣</span>`);
+  if(p.cashJPY)t.push(`<span class="tg" style="background:var(--t-red)">現金・日幣</span>`);
+  if(p.bank&&p.bankAcct)t.push(`<span class="tg" style="background:var(--t-blue)">🏦 ${esc(p.bankName||'')}${p.bankCode?'（'+esc(p.bankCode)+'）':''}</span><span class="acct">${esc(p.bankAcct)}</span><button type="button" class="cp" data-copyacct="${esc((p.bankCode?p.bankCode+' ':'')+p.bankAcct)}">複製帳號</button>`);
+  if(p.note)t.push(`<span>${esc(p.note)}</span>`);
+  return `<div class="pm">${esc(memName(mid))} 可收：${t.join('')||'（未填）'}</div>`}
 function xBtn(x,i){const me=meMember()?.id;
   if(!canWrite)return '';
   if(isOwner||me===x.to)return `<button type="button" data-x="${i}">已還款</button>`;
@@ -447,7 +463,7 @@ function renderSettle(){
       ids2.filter(k=>Math.abs(b[k].net)>=0.5).sort((a,c)=>b[c].net-b[a].net).map(k=>{const o=xs.filter(x=>x.from===k).reduce((a,x)=>a+x.amt,0),r=xs.filter(x=>x.to===k).reduce((a,x)=>a+x.amt,0);
       return `<tr><td>${esc(memName(k))}</td><td class="n num">${esc(fmt(b[k].net))}</td><td class="n num">${o?esc(fmt(o)):''}</td><td class="n num">${r?esc(fmt(r)):''}</td><td class="n num">${esc(fmt(after[k]))}</td></tr>`}).join('')}</tbody></table>
       <p class="note">淨額 = 先付 − 應分攤（正數別人要還你，負數你要轉出）。轉帳後 = 淨額 + 轉出 − 收到。</p>`; }
-  $('#xfers').innerHTML=xs.length?xs.map((x,i)=>`<div class="x"><div><div class="w"><b>${esc(memName(x.from))}</b><span class="ar">→</span><b>${esc(memName(x.to))}</b></div><div class="xa num">${esc(f(x.amt))}</div></div>${xBtn(x,i)}</div>`).join(''):`<div class="empty"><div class="e">🤝</div>${expenses.length?'大家都兩清了':'記帳後這裡會算出誰該轉給誰'}</div>`;
+  $('#xfers').innerHTML=xs.length?xs.map((x,i)=>`<div class="x"><div><div class="w"><b>${esc(memName(x.from))}</b><span class="ar">→</span><b>${esc(memName(x.to))}</b></div><div class="xa num">${esc(f(x.amt))}</div></div>${xBtn(x,i)}${payLine(x.to)}</div>`).join(''):`<div class="empty"><div class="e">🤝</div>${expenses.length?'大家都兩清了':'記帳後這裡會算出誰該轉給誰'}</div>`;
 }
 function renderStats(){
   const b=balances(),tot=groupTotal(),days=new Set(expenses.filter(e=>e.type!=='transfer').map(e=>e.date)).size;
@@ -475,7 +491,7 @@ function renderSetup(force){
     ${canWrite&&isOwner&&m.uid&&m.uid!==myId?`<button type="button" data-unclaim="${esc(m.id)}">解除認領</button>`:''}</div>`).join(''):'<div class="li note">還沒有成員</div>';
   $('#renameMe').disabled=!meMember();$('#switchMe').hidden=!meMember();
   const ob=$('#ownerBox');if(!ob.contains(document.activeElement))ob.innerHTML=isOwner?`<div class="li" style="background:var(--okbg);border-radius:12px"><div class="g">✅ 這支手機已是主揪身分</div><button type="button" id="ownerOut">登出主揪</button></div>`:`<div class="inl"><input id="ownerPass" type="password" placeholder="主揪密碼" autocomplete="off"><button class="btn" id="ownerIn" type="button">登入</button></div><p class="note">只有主揪需要：登入後可改旅程設定、移除成員、修改所有人的帳。</p>`;
-  renderImport();
+  renderImport();renderPay();
 }
 function renderAll(){renderTop();renderJoin();renderList();renderSettle();renderStats();renderSetup()}
 
@@ -595,17 +611,22 @@ $$('.search [data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;$$('.search 
 $('#q').oninput=e=>{q=e.target.value;renderList()};
 $('#myBal').onclick=()=>{location.hash='#settle'};
 $('#sCur').onchange=e=>{sCur=e.target.value;renderSettle()};
+$('#xfers').addEventListener('click',async e=>{const ac=e.target.dataset?.copyacct;if(ac==null)return;
+  try{await navigator.clipboard.writeText(ac);toast('已複製帳號 '+ac)}catch{const a=$('#copyArea');a.value=ac;a.hidden=false;a.select();toast('請長按上方文字複製')}});
+const lineShare=t=>{try{window.open('https://line.me/R/share?text='+encodeURIComponent(t),'_blank')}catch{}};
 $('#xfers').addEventListener('click',async e=>{const ri=e.target.dataset?.remind;if(ri==null)return;const x=renderSettle.xs[ri];if(!x)return;
   const r=rateOf(sCur)||1,t=`我已經轉 ${fmt(x.amt/r,sCur)} 給 ${memName(x.to)} 了，請幫我在分帳網頁按「已還款」確認 🙏\n${location.origin+location.pathname}#settle`;
   const a=$('#copyArea');a.value=t;
-  try{await navigator.clipboard.writeText(t);a.hidden=true;toast('已複製，貼到 LINE 給 '+memName(x.to))}catch{a.hidden=false;a.select();toast('請長按上方文字複製')}});
+  try{await navigator.clipboard.writeText(t);a.hidden=true}catch{a.hidden=false;a.select()}
+  toast('開啟 LINE，選 '+memName(x.to)+' 或群組送出');lineShare(t)});
 $('#xfers').onclick=async e=>{const i=e.target.dataset?.x;if(i==null)return;const x=renderSettle.xs[i];if(!x)return;e.target.disabled=true;
   await w(()=>setDoc(D('expenses/'+uid()),{type:'transfer',title:'還款',amount:Math.round(x.amt*100)/100,cur:meta.base,rate:1,date:today(),payer:x.from,to:x.to,mode:'exact',parts:{},cat:'transfer',note:'',by:myId,at:Date.now(),upd:Date.now(),updBy:myId}),'已記錄還款')};
 $('#copyBtn').onclick=async()=>{
   const r=rateOf(sCur)||1,xs=renderSettle.xs||[];
   const t=`⛷️【${meta.name||'滑雪之旅'}】分帳結算\n`+(xs.length?xs.map(x=>`${memName(x.from)} → ${memName(x.to)}：${fmt(x.amt/r,sCur)}`).join('\n'):'大家都兩清了！')+`\n總花費 ${fmt(groupTotal())}`;
   const a=$('#copyArea');a.value=t;
-  try{await navigator.clipboard.writeText(t);a.hidden=true;toast('已複製，貼到 LINE 吧')}catch{a.hidden=false;a.select();toast('請長按下方文字複製')}
+  try{await navigator.clipboard.writeText(t);a.hidden=true}catch{a.hidden=false;a.select()}
+  toast('開啟 LINE，選群組送出');lineShare(t)
 };
 $('#joinBox').onclick=async e=>{
   const c=e.target.dataset?.claim;
@@ -683,7 +704,7 @@ const TOUR=[
   {v:'ledger',sel:()=>$('#list .item')||$('#list'),t:'⑤ 查看與修改帳目',p:'點任何一筆就能看明細。自己記的帳可以修改或刪除，別人記的只能看。'},
   {v:'settle',sel:()=>$('#balBars'),t:'⑥ 結算：每人收支',p:'綠色長條是可以收回的錢，紅色是要付的錢。上方可以切換用台幣或日圓顯示。'},
   {v:'settle',sel:()=>$('#xfers'),t:'⑦ 誰該轉給誰',p:'系統會算出最少的轉帳次數。收到錢的人按「已還款」確認；付錢的人可以按「提醒對方確認」，複製訊息傳給對方。'},
-  {v:'settle',sel:()=>$('#copyBtn').parentElement,t:'⑧ 分享結果',p:'「複製到 LINE」可以直接貼到群組；「匯出 Excel」會下載完整明細。'},
+  {v:'settle',sel:()=>$('#copyBtn').parentElement,t:'⑧ 分享結果',p:'「傳到 LINE」會打開 LINE 讓你選群組送出；「匯出 Excel」會下載完整明細。'},
   {v:'ledger',t:'🎉 準備好了！',p:'有任何疑問，隨時點右上角的「?」再看一次教學。祝大家滑得開心！'}
 ];
 let ti=-1;
@@ -728,6 +749,24 @@ let pendingImport=null;
 function parseImport(str){let t=String(str||'').trim();const i=t.indexOf('import=');if(i>=0)t=t.slice(i+7);try{t=decodeURIComponent(t)}catch{}t=t.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';
   const o=JSON.parse(decodeURIComponent(escape(atob(t))));if(!Array.isArray(o.members)||!Array.isArray(o.expenses))throw 0;return o}
 try{const h=location.hash;if(h.includes('import=')){pendingImport=parseImport(h);history.replaceState(null,'',location.pathname+'#setup')}}catch{pendingImport=null}
+function renderPay(){const b=$('#payBox'),me=meMember();if(b.contains(document.activeElement))return;
+  if(!me){b.innerHTML='<p class="note" style="margin-top:0">先在帳目頁選擇你是誰，才能填收款方式。</p>';return}
+  const p=me.pay||{};
+  b.innerHTML=`<div class="payf"><p class="note" style="margin-top:0">填了之後，要轉帳給你的人會在結算頁看到。只有知道旅程密碼的人看得到。</p>
+   <label class="ckl"><input type="checkbox" id="pLine" ${p.linepay?'checked':''}>LINE Pay</label>
+   <div class="sub"><input id="pLineNote" maxlength="40" placeholder="備註，例如：用手機號碼搜尋我" value="${esc(p.linepayNote||'')}"></div>
+   <label class="ckl"><input type="checkbox" id="pTWD" ${p.cashTWD?'checked':''}>現金・台幣</label>
+   <label class="ckl"><input type="checkbox" id="pJPY" ${p.cashJPY?'checked':''}>現金・日幣</label>
+   <label class="ckl"><input type="checkbox" id="pBank" ${p.bank?'checked':''}>銀行轉帳</label>
+   <div class="sub two"><input id="pBankName" maxlength="20" placeholder="銀行名稱，如 國泰世華" value="${esc(p.bankName||'')}"><input id="pBankCode" maxlength="4" inputmode="numeric" placeholder="代碼，如 013" value="${esc(p.bankCode||'')}"></div>
+   <div class="sub"><input id="pBankAcct" maxlength="20" inputmode="numeric" placeholder="帳號" value="${esc(p.bankAcct||'')}"></div>
+   <div class="fld" style="margin-top:6px"><input id="pNote" maxlength="60" placeholder="其他說明（選填），例如：日幣現金到當地再給" value="${esc(p.note||'')}"></div>
+   <button class="btn pri" id="pSave" type="button">儲存收款方式</button></div>`}
+$('#payBox').addEventListener('click',async e=>{if(e.target.id!=='pSave')return;const me=meMember();if(!me)return;
+  const v=id=>$('#'+id).value.trim(),c=id=>$('#'+id).checked;
+  const pay={linepay:c('pLine'),linepayNote:v('pLineNote'),cashTWD:c('pTWD'),cashJPY:c('pJPY'),bank:c('pBank'),bankName:v('pBankName'),bankCode:v('pBankCode').replace(/\D/g,''),bankAcct:v('pBankAcct').replace(/[^\d-]/g,''),note:v('pNote')};
+  if(pay.bank&&!pay.bankAcct){toast('請填銀行帳號');return}
+  e.target.blur();await w(()=>updateDoc(D('members/'+me.id),{pay}),'已儲存收款方式')});
 function renderImport(){const b=$('#importBox');if(!isOwner){b.innerHTML='';return}
   if(b.contains(document.activeElement))return;
   b.innerHTML=`<h3>匯入舊資料</h3>`+(pendingImport?`<div class="banner">要匯入 ${pendingImport.members.length} 位成員、${pendingImport.expenses.length} 筆帳目嗎？（同 ID 的資料會被覆蓋）</div><button class="btn pri" id="doImport" type="button">匯入</button>`:
