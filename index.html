@@ -291,7 +291,8 @@ textarea.copy{min-height:130px;margin-top:4px}
   <div class="card" id="tcard"><button class="skip" id="tSkip" type="button">略過</button><h4 id="tT"></h4><p id="tP"></p>
   <div class="ft"><div class="dots" id="tDots"></div><button type="button" id="tPrev">上一步</button><button type="button" class="nx" id="tNext">下一步</button></div></div></div>
 <div class="gate" id="gate" hidden><div class="gbox">
-  <div style="font-size:54px">⛷️</div><h2>滑雪旅行分帳</h2>
+  <div style="font-size:54px">🧳</div><h2>旅行分帳</h2>
+  <p class="note" id="inappTip" hidden style="background:var(--t-yellow);padding:8px 10px;border-radius:8px">建議用 Safari 或 Chrome 開啟，Facebook／LINE 內建瀏覽器可能連不上。</p>
   <form id="gForm" autocomplete="off">
     <p class="note">請輸入旅程密碼（問主揪）</p>
     <input id="gPass" type="password" placeholder="旅程密碼">
@@ -316,7 +317,11 @@ import {getAuth,signInAnonymously,onAuthStateChanged} from 'https://www.gstatic.
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,writeBatch,query,orderBy} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const firebaseConfig={apiKey:"AIzaSyBmx04XrFiLYBoFqJLBXGDqxbHt8kBnz9s",authDomain:"ski-split-3a8c0.firebaseapp.com",projectId:"ski-split-3a8c0",storageBucket:"ski-split-3a8c0.firebasestorage.app",messagingSenderId:"739449292026",appId:"1:739449292026:web:4ba94a12bcdfecc2033543"};
 const fapp=initializeApp(firebaseConfig),fauth=getAuth(fapp);
-let fs;try{fs=initializeFirestore(fapp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch{fs=initializeFirestore(fapp,{})}
+const UA=navigator.userAgent||'',INAPP=/FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|MicroMessenger|Threads|Messenger/i.test(UA);
+let fs;
+if(INAPP){fs=initializeFirestore(fapp,{experimentalForceLongPolling:true})} // App 內建瀏覽器：不用離線暫存、改用相容性較高的長輪詢連線
+else{try{fs=initializeFirestore(fapp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()}),experimentalAutoDetectLongPolling:true})}catch{fs=initializeFirestore(fapp,{experimentalAutoDetectLongPolling:true})}}
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),ms))]);
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -331,7 +336,7 @@ const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new T
 const keyOf=async p=>(await sha('ski-split-trip|'+p.trim())).slice(0,40);
 const ownerHash=async p=>sha('ski-split-owner|'+p);
 const D=p=>doc(fs,base+'/'+p),C=p=>collection(fs,base+'/'+p);
-let meta={name:'滑雪之旅',start:'',end:'',base:'TWD',rates:{TWD:1,JPY:0.21,USD:32,KRW:0.023}};
+let meta={name:'',start:'',end:'',base:'TWD',rates:{TWD:1,JPY:0.21,USD:32,KRW:0.023}};
 let members=[],expenses=[];
 let filter='all',q='',sCur=null,lastView='ledger';
 let ro=false,editingId=null,ftype='expense',fcat='lift',mode='equal',parts={};
@@ -388,7 +393,7 @@ const groupTotal=()=>expenses.filter(e=>e.type!=='transfer').reduce((a,e)=>a+sig
 
 /* ---------- render ---------- */
 function renderTop(){
-  $('#tripName').textContent=meta.name||'滑雪之旅';
+  $('#tripName').textContent=meta.name||'旅程';
   document.title=(meta.name||'旅行')+'｜分帳';
   const d=meta.start?(meta.start.slice(5).replace('-','/')+(meta.end?'–'+meta.end.slice(5).replace('-','/'):'')+' · '):'';
   $('#tripSub').textContent=db?`${d}${members.length} 人 · ${meta.base} 結算`:'未連線';
@@ -634,7 +639,7 @@ $('#xfers').onclick=async e=>{const i=e.target.dataset?.x;if(i==null)return;cons
   await w(()=>setDoc(D('expenses/'+uid()),{type:'transfer',title:'還款',amount:Math.round(x.amt*100)/100,cur:meta.base,rate:1,date:today(),payer:x.from,to:x.to,mode:'exact',parts:{},cat:'transfer',note:'',by:myId,at:Date.now(),upd:Date.now(),updBy:myId}),'已記錄還款')};
 $('#copyBtn').onclick=async()=>{
   const r=rateOf(sCur)||1,xs=renderSettle.xs||[];
-  const t=`⛷️【${meta.name||'滑雪之旅'}】分帳結算\n`+(xs.length?xs.map(x=>`${memName(x.from)} → ${memName(x.to)}：${fmt(x.amt/r,sCur)}`).join('\n'):'大家都兩清了！')+`\n總花費 ${fmt(groupTotal())}`;
+  const t=`⛷️【${meta.name||'旅程'}】分帳結算\n`+(xs.length?xs.map(x=>`${memName(x.from)} → ${memName(x.to)}：${fmt(x.amt/r,sCur)}`).join('\n'):'大家都兩清了！')+`\n總花費 ${fmt(groupTotal())}`;
   const a=$('#copyArea');a.value=t;
   try{await navigator.clipboard.writeText(t);a.hidden=true}catch{a.hidden=false;a.select()}
   toast('開啟 LINE，選群組送出');lineShare(t)
@@ -689,7 +694,7 @@ async function exportXLSX(btn){
     const ws4=X.utils.aoa_to_sheet([['旅程',meta.name],['日期',(meta.start||'')+(meta.end?' ~ '+meta.end:'')],['結算幣別',B],['匯出時間',new Date().toLocaleString('zh-TW')],[],['幣別',`1 單位 = ? ${B}`],...Object.entries(meta.rates).map(([c,v])=>[c,v])]);ws4['!cols']=[{wch:12},{wch:24}];
     const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws1,'帳目明細');X.utils.book_append_sheet(wb,ws2,'每人結算');X.utils.book_append_sheet(wb,ws3,'建議轉帳');X.utils.book_append_sheet(wb,ws4,'旅程資訊');
     const buf=X.write(wb,{bookType:'xlsx',type:'array'});
-    const name=`${(meta.name||'滑雪之旅').replace(/[\\/:*?"<>|]/g,'')}_分帳_${today()}.xlsx`;
+    const name=`${(meta.name||'旅程').replace(/[\\/:*?"<>|]/g,'')}_分帳_${today()}.xlsx`;
     const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
     const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
     toast('已匯出 Excel');
@@ -782,7 +787,7 @@ $('#payBox').addEventListener('click',async e=>{if(e.target.id!=='pSave')return;
 
 /* ---------- connect ---------- */
 function setStatus(msg){const s=$('#status');s.innerHTML=msg?`<div class="banner">${esc(msg)}</div>`:''}
-function showGate(msg){$('#app').classList.add('locked');$('#gate').hidden=false;const nw=!!pendingImport||location.hash==='#create';$('#gForm').hidden=nw;$('#gNew').hidden=!nw;$('#gImpNote').textContent=pendingImport?`，並匯入 ${pendingImport.members.length} 位成員、${pendingImport.expenses.length} 筆帳`:'';$('#gMsg').textContent=msg||'';$('#gBtn').disabled=false;$('#nBtn').disabled=false;setTimeout(()=>(nw?$('#nTrip'):$('#gPass')).focus(),100)}
+function showGate(msg){$('#app').classList.add('locked');$('#gate').hidden=false;$('#inappTip').hidden=!INAPP;const nw=!!pendingImport||location.hash==='#create';$('#gForm').hidden=nw;$('#gNew').hidden=!nw;$('#gImpNote').textContent=pendingImport?`，並匯入 ${pendingImport.members.length} 位成員、${pendingImport.expenses.length} 筆帳`:'';$('#gMsg').textContent=msg||'';$('#gBtn').disabled=false;$('#nBtn').disabled=false;setTimeout(()=>(nw?$('#nTrip'):$('#gPass')).focus(),100)}
 let unsubs=[];
 const getTrips=()=>{try{return JSON.parse(LS.get('ski-trips')||'[]')}catch{return []}};
 const saveTrips=t=>LS.set('ski-trips',JSON.stringify(t));
@@ -807,9 +812,15 @@ $('#tripList').addEventListener('click',e=>{const g=e.target.closest('[data-trip
   if(g){const x=L[g.dataset.trip];if(x&&x.p!==LS.get('ski-p'))switchTrip(x.p);return}
   if(f!=null){const x=L[f];if(!x)return;if(e.target.dataset.c!=='1'){e.target.dataset.c='1';e.target.textContent='確認移除';return}
     saveTrips(getTrips().filter(y=>y.p!==x.p));renderTrips();toast('已從這支手機移除（旅程資料不會被刪）')}});
+function showConnErr(code){const m=$('#gMsg');
+  m.innerHTML=(code==='timeout'?'連線逾時。':'連線失敗'+(code?'（'+esc(code)+'）':'')+'。')+(INAPP?'<br>你是在 Facebook／LINE 等 App 裡開啟的，這類內建瀏覽器常會擋連線，請改用 Safari 或 Chrome 開啟：':'<br>請檢查網路後再試一次。')+
+   (INAPP?`<br><button type="button" class="gcancel" id="cpUrl">📋 複製網址，到 Safari 貼上</button>`:'');
+  $('#gBtn').disabled=false}
+document.addEventListener('click',async e=>{if(e.target.id!=='cpUrl')return;const u=location.origin+location.pathname+(LS.get('ski-p')||joinPass?'#join='+encodeURIComponent(joinPass||$('#gPass').value||LS.get('ski-p')||''):'');
+  try{await navigator.clipboard.writeText(u);toast('已複製，打開 Safari 貼上')}catch{prompt?.('請複製這個網址',u)}});
 async function openTrip(pass,{silent}={}){
   tripKey=await keyOf(pass);base='trips/'+tripKey;
-  let snap;try{snap=await getDoc(doc(fs,base))}catch(e){if(!silent)$('#gMsg').textContent='連線失敗：'+(e?.code||'請檢查網路');return 'err'}
+  let snap;try{snap=await withTimeout(getDoc(doc(fs,base)),15000)}catch(e){if(!silent)showConnErr(e?.code);return 'err'}
   if(!snap.exists())return 'missing';
   if(db&&LS.get('ski-p')!==pass)resetTripState();
   LS.set('ski-p',pass);rememberTrip(pass,snap.data()?.name);$('#gate').hidden=true;$('#app').classList.remove('locked');db=true;canWrite=true;
@@ -857,7 +868,7 @@ onAuthStateChanged(fauth,async u=>{
   if(myId===u.uid)return;myId=u.uid;
   if(joinPass){const r=await openTrip(joinPass,{silent:true});if(r==='ok'){toast('已加入旅程！請點你的名字');return}
     const old=LS.get('ski-p');if(old&&await openTrip(old,{silent:true})==='ok'){toast('邀請連結的密碼找不到旅程');return}
-    setStatus();showGate(r==='missing'?'邀請連結的密碼找不到旅程，請向主揪確認':'連線失敗，請檢查網路');return}
+    setStatus();showGate(r==='missing'?'邀請連結的密碼找不到旅程，請向主揪確認':'');$('#gPass').value=joinPass;if(r!=='missing')showConnErr('timeout');return}
   const p=LS.get('ski-p');
   if(p){const r=await openTrip(p,{silent:true});if(r==='missing'){LS.del('ski-p');showGate()}else if(r==='err')setStatus('連線失敗，請檢查網路後重新整理。')}
   else{setStatus();showGate()}
