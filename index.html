@@ -204,7 +204,7 @@ textarea.copy{min-height:130px;margin-top:4px}
       <h3>建議怎麼還（最少轉帳次數）</h3>
       <div id="xfers"></div>
       <details class="verify" id="verify"><summary>🔍 驗算</summary><div id="verifyBody"></div></details>
-      <p class="note">收到錢的人（或主揪）按「已還款」，會在帳目裡新增一筆轉帳紀錄，旅途中隨時可以先部分結清。付錢的人按「提醒對方確認」，會複製一段訊息方便貼到 LINE。記錯的話，到帳目點那筆轉帳就能刪除。</p>
+      <p class="note">收到錢的人（或 Quinie）按「已還款」，會在帳目裡新增一筆轉帳紀錄，旅途中隨時可以先部分結清。付錢的人按「提醒對方確認」，會複製一段訊息方便貼到 LINE。記錯的話，到帳目點那筆轉帳就能刪除。</p>
     </section>
 
     <section id="v-stats">
@@ -216,7 +216,7 @@ textarea.copy{min-height:130px;margin-top:4px}
 
     <section id="v-setup">
       <h2>設定</h2>
-      <div class="banner" id="ownerNote" hidden>🔒 旅程設定只有主揪能修改（下方「主揪登入」）。你可以檢視，也可以新增成員。</div>
+      <div class="banner" id="ownerNote" hidden>🔒 旅程設定只有 Quinie 能修改（下方「Quinie 登入」）。你可以檢視，也可以新增成員。</div>
       <div class="fld"><label for="sName">旅程名稱</label><input id="sName" maxlength="60"></div>
       <div class="two"><div class="fld"><label for="sStart">出發</label><input id="sStart" type="date"></div><div class="fld"><label for="sEnd">回程</label><input id="sEnd" type="date"></div></div>
       <div class="fld"><label for="sBase">結算幣別</label><select id="sBase"></select></div>
@@ -229,7 +229,7 @@ textarea.copy{min-height:130px;margin-top:4px}
       <button class="btn" id="xlsBtn2" type="button">📥 匯出 Excel（帳目明細＋每人結算＋建議轉帳）</button>
       <p class="note" id="xlsNote"></p>
       <h3>成員</h3>
-      <p class="note" style="margin-top:0">大家都能新增成員，只有主揪能移除。朋友登入後點自己的名字就能認領。</p>
+      <p class="note" style="margin-top:0">大家都能新增成員，只有 Quinie 能移除。朋友登入後點自己的名字就能認領。</p>
       <div class="list" id="memList"></div>
       <div class="inl" style="margin-top:10px"><input id="newMem" placeholder="新成員名字" maxlength="20"><button class="btn" id="addMem" type="button">新增</button></div>
       <h3>我的收款方式</h3>
@@ -237,7 +237,7 @@ textarea.copy{min-height:130px;margin-top:4px}
       <h3>我是誰</h3>
       <div class="inl"><input id="myName" maxlength="20"><button class="btn" id="renameMe" type="button">改名</button></div>
       <button class="btn" id="switchMe" type="button" style="margin-top:8px">這不是我（解除認領）</button>
-      <h3>主揪登入</h3>
+      <h3>Quinie 登入</h3>
       <div id="ownerBox"></div>
       <h3>邀請朋友</h3>
       <button class="btn pri" id="inviteBtn" type="button">📨 傳邀請到 LINE（含網址和旅程密碼）</button>
@@ -246,7 +246,7 @@ textarea.copy{min-height:130px;margin-top:4px}
       <div class="list" id="tripList"></div>
       <div class="two" style="margin-top:10px"><button class="btn" id="newTrip" type="button">＋ 建立新旅程</button><button class="btn" id="joinTrip" type="button">輸入密碼加入</button></div>
       <button class="btn" id="leaveTrip" type="button" style="margin-top:10px">登出目前旅程</button>
-      <p class="note">資料存在主揪的 Firebase 資料庫，即時同步；沒網路時也能先記，連上線後會自動上傳。</p>
+      <p class="note">資料存在 Quinie 的 Firebase 資料庫，即時同步；沒網路時也能先記，連上線後會自動上傳。</p>
     </section>
   </main>
 
@@ -294,15 +294,15 @@ textarea.copy{min-height:130px;margin-top:4px}
   <div style="font-size:54px">🧳</div><h2>旅行分帳</h2>
   <p class="note" id="inappTip" hidden style="background:var(--t-yellow);padding:8px 10px;border-radius:8px">建議用 Safari 或 Chrome 開啟，Facebook／LINE 內建瀏覽器可能連不上。</p>
   <form id="gForm" autocomplete="off">
-    <p class="note">請輸入旅程密碼（問主揪）</p>
+    <p class="note">請輸入旅程密碼（問 Quinie）</p>
     <input id="gPass" type="password" placeholder="旅程密碼">
     <button class="btn pri" type="submit" id="gBtn" style="margin-top:10px">進入</button>
   </form>
   <form id="gNew" autocomplete="off" hidden style="text-align:left">
-    <p class="note" style="text-align:center">主揪專用：第一次建立旅程<span id="gImpNote"></span></p>
+    <p class="note" style="text-align:center">Quinie 專用：第一次建立旅程<span id="gImpNote"></span></p>
     <label for="nTrip" style="margin-top:14px">① 旅程密碼（要給朋友的）</label><input id="nTrip" type="text" placeholder="例如 hakuba2027" style="text-align:left;margin-top:0">
-    <label for="nOwner" style="margin-top:14px">② 主揪密碼（只有你知道，至少 6 碼）</label><input id="nOwner" type="password" style="text-align:left;margin-top:0">
-    <label for="nOwner2" style="margin-top:14px">③ 再輸入一次主揪密碼</label><input id="nOwner2" type="password" style="text-align:left;margin-top:0">
+    <label for="nOwner" style="margin-top:14px">② Quinie 密碼（只有你知道，至少 6 碼）</label><input id="nOwner" type="password" style="text-align:left;margin-top:0">
+    <label for="nOwner2" style="margin-top:14px">③ 再輸入一次 Quinie 密碼</label><input id="nOwner2" type="password" style="text-align:left;margin-top:0">
     <button class="btn pri" type="submit" id="nBtn" style="margin-top:16px">建立旅程</button>
     <button class="btn" type="button" id="nHave" style="margin-top:8px">已經建立過旅程了？直接登入</button>
   </form>
@@ -506,7 +506,7 @@ function renderSetup(force){
     ${canWrite&&isOwner&&!used.has(m.id)&&m.uid!==myId?`<button type="button" data-rm="${esc(m.id)}">移除</button>`:''}
     ${canWrite&&isOwner&&m.uid&&m.uid!==myId?`<button type="button" data-unclaim="${esc(m.id)}">解除認領</button>`:''}</div>`).join(''):'<div class="li note">還沒有成員</div>';
   $('#renameMe').disabled=!meMember();$('#switchMe').hidden=!meMember();
-  const ob=$('#ownerBox');if(!ob.contains(document.activeElement))ob.innerHTML=isOwner?`<div class="li" style="background:var(--okbg);border-radius:12px"><div class="g">✅ 這支手機已是主揪身分</div><button type="button" id="ownerOut">登出主揪</button></div>`:`<div class="inl"><input id="ownerPass" type="password" placeholder="主揪密碼" autocomplete="off"><button class="btn" id="ownerIn" type="button">登入</button></div><p class="note">只有主揪需要：登入後可改旅程設定、移除成員、修改所有人的帳。</p>`;
+  const ob=$('#ownerBox');if(!ob.contains(document.activeElement))ob.innerHTML=isOwner?`<div class="li" style="background:var(--okbg);border-radius:12px"><div class="g">✅ 這支手機已是 Quinie 身分</div><button type="button" id="ownerOut">登出 Quinie</button></div>`:`<div class="inl"><input id="ownerPass" type="password" placeholder="Quinie 密碼" autocomplete="off"><button class="btn" id="ownerIn" type="button">登入</button></div><p class="note">只有 Quinie 需要：登入後可改旅程設定、移除成員、修改所有人的帳。</p>`;
   renderPay();renderTrips();
 }
 function renderAll(){renderTop();renderJoin();renderList();renderSettle();renderStats();renderSetup()}
@@ -520,7 +520,7 @@ function openSheet(e){
   $('#shTitle').textContent=ro?'明細':e?'編輯':'新增';$('#delBtn').hidden=!e||ro;$('#saveBtn').hidden=ro;$('#cancelBtn').textContent=ro?'關閉':'取消';$('#formMsg').textContent='';
   const byN=members.find(m=>m.uid&&m.uid===e?.by)?.name||'其他成員';
   $('#formBy').textContent=e&&!ro?`由 ${byN} 記錄`:'';
-  $('#roNote').hidden=!ro;$('#roNote').textContent=`🔒 這筆是 ${byN} 記的，只有他本人和主揪能修改。`;
+  $('#roNote').hidden=!ro;$('#roNote').textContent=`🔒 這筆是 ${byN} 記的，只有他本人和 Quinie 能修改。`;
   $('#fTitle').value=e?.title||'';$('#fAmt').value=e?.amount??'';$('#fNote').value=e?.note||'';$('#fDate').value=e?.date||today();
   const mopt=members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
   $('#fPayer').innerHTML=mopt;$('#fTo').innerHTML=mopt;
@@ -598,7 +598,7 @@ $('#saveBtn').onclick=async()=>{
   const d={type:ftype,amount:amt,cur,rate,date:$('#fDate').value||today(),payer:$('#fPayer').value,note:$('#fNote').value.trim(),by:old?.by||myId,at:old?.at||Date.now(),upd:Date.now(),updBy:myId,to:ftype==='transfer'?$('#fTo').value:''};
   if(ftype==='transfer'){
     d.to=$('#fTo').value;if(d.to===d.payer)return msg('轉出和轉入不能是同一人');
-    if(!isOwner&&d.to!==meMember()?.id&&!(old&&old.by===myId))return msg('轉帳紀錄要由收款人或主揪登記：請把「轉給誰」選成你自己，或請收款人登記');
+    if(!isOwner&&d.to!==meMember()?.id&&!(old&&old.by===myId))return msg('轉帳紀錄要由收款人或 Quinie 登記：請把「轉給誰」選成你自己，或請收款人登記');
     d.title=$('#fTitle').value.trim()||'還款';d.mode='exact';d.parts={};d.cat='transfer';
   }else{
     d.title=$('#fTitle').value.trim();if(!d.title)return msg('請填品項');
@@ -652,21 +652,21 @@ $('#joinBox').onclick=async e=>{
 };
 $('#addMem').onclick=async()=>{const n=$('#newMem').value.trim();if(!n)return;if(await w(()=>setDoc(D('members/'+uid()),{name:n,uid:null,at:Date.now()}),'已新增 '+n))$('#newMem').value=''};
 $('#memList').onclick=async e=>{const rm=e.target.dataset?.rm,un=e.target.dataset?.unclaim;
-  if((rm||un)&&!isOwner){toast('只有主揪能移除成員');return}
+  if((rm||un)&&!isOwner){toast('只有 Quinie 能移除成員');return}
   if(rm){if(e.target.dataset.c!=='1'){e.target.dataset.c='1';e.target.textContent='確認移除';return}await w(()=>deleteDoc(D('members/'+rm)),'已移除')}
   if(un)await w(()=>updateDoc(D('members/'+un),{uid:null}),'已解除認領')};
 $('#renameMe').onclick=async()=>{const me=meMember(),n=$('#myName').value.trim();if(me&&n)await w(()=>updateDoc(D('members/'+me.id),{name:n}),'已更新')};
 $('#switchMe').onclick=async()=>{const me=meMember();if(me&&await w(()=>updateDoc(D('members/'+me.id),{uid:null}),'已解除認領'))location.hash='#ledger'};
 $('#leaveTrip').onclick=()=>{LS.del('ski-p');location.hash='';location.reload()};
 $('#ownerBox').addEventListener('click',async e=>{
-  if(e.target.id==='ownerOut'){await w(()=>deleteDoc(D('owners/'+myId)),'已登出主揪');return}
+  if(e.target.id==='ownerOut'){await w(()=>deleteDoc(D('owners/'+myId)),'已登出 Quinie');return}
   if(e.target.id==='ownerIn'){const p=$('#ownerPass').value;if(!p)return;
-    try{await setDoc(D('owners/'+myId),{h:await ownerHash(p),at:Date.now()});toast('已用主揪身分登入')}catch{toast('主揪密碼不對')}}});
+    try{await setDoc(D('owners/'+myId),{h:await ownerHash(p),at:Date.now()});toast('已用 Quinie 身分登入')}catch{toast('Quinie 密碼不對')}}});
 function readRates(){const r={...meta.rates};$$('[data-rate]').forEach(i=>r[i.dataset.rate]=Number(i.value)||0);meta.rates=r}
 $('#addCur').onclick=()=>{const c=$('#newCur').value.trim().toUpperCase();if(!/^[A-Z]{3}$/.test(c)){toast('請輸入 3 碼幣別代碼');return}
   readRates();if(meta.rates[c]==null)meta.rates={...meta.rates,[c]:0};$('#newCur').value='';renderSetup(true);toast('記得填匯率並儲存')};
 $('#saveMeta').onclick=async()=>{
-  if(!isOwner){toast('只有主揪能修改設定');return}
+  if(!isOwner){toast('只有 Quinie 能修改設定');return}
   readRates();const nb=$('#sBase').value;let rates={...meta.rates};
   if(nb!==meta.base){if(expenses.length){toast('已有帳目時無法更改結算幣別');$('#sBase').value=meta.base;return}
     const k=rates[nb];if(!(k>0)){toast('請先填新結算幣別的匯率');return}
@@ -839,7 +839,7 @@ async function openTrip(pass,{silent}={}){
 $('#gForm').addEventListener('submit',async ev=>{ev.preventDefault();const p=$('#gPass').value.trim();if(!p)return;
   $('#gBtn').disabled=true;$('#gMsg').textContent='檢查中…';
   const r=await openTrip(p);$('#gBtn').disabled=false;
-  if(r==='missing')$('#gMsg').textContent='找不到這個旅程，請向主揪確認旅程密碼。';
+  if(r==='missing')$('#gMsg').textContent='找不到這個旅程，請向 Quinie 確認旅程密碼。';
   else if(r==='ok')$('#gMsg').textContent=''});
 async function doImport(){const P=pendingImport;let b=writeBatch(fs);
   for(const m of P.members)b.set(D('members/'+m.id),{name:String(m.name).slice(0,20),uid:null,at:Number(m.at)||Date.now()});
@@ -848,7 +848,7 @@ async function doImport(){const P=pendingImport;let b=writeBatch(fs);
 $('#nHave').onclick=()=>{$('#gNew').hidden=true;$('#gForm').hidden=false;$('#gMsg').textContent='';$('#gPass').focus()};
 $('#gNew').addEventListener('submit',async ev=>{ev.preventDefault();
   const p=$('#nTrip').value.trim(),o=$('#nOwner').value,o2=$('#nOwner2').value,msg=t=>$('#gMsg').textContent=t;
-  if(p.length<4)return msg('旅程密碼至少 4 碼');if(o.length<6)return msg('主揪密碼至少 6 碼');if(o!==o2)return msg('兩次主揪密碼不一樣');if(o===p)return msg('主揪密碼不能跟旅程密碼一樣');
+  if(p.length<4)return msg('旅程密碼至少 4 碼');if(o.length<6)return msg('Quinie 密碼至少 6 碼');if(o!==o2)return msg('兩次 Quinie 密碼不一樣');if(o===p)return msg('Quinie 密碼不能跟旅程密碼一樣');
   $('#nBtn').disabled=true;msg('建立中…');
   try{const k=await keyOf(p),bp='trips/'+k;
     const ex=await getDoc(doc(fs,bp));if(ex.exists()){$('#nBtn').disabled=false;return msg('這組旅程密碼已經有旅程了，請換一組，或回到一般入口登入。')}
@@ -868,7 +868,7 @@ onAuthStateChanged(fauth,async u=>{
   if(myId===u.uid)return;myId=u.uid;
   if(joinPass){const r=await openTrip(joinPass,{silent:true});if(r==='ok'){toast('已加入旅程！請點你的名字');return}
     const old=LS.get('ski-p');if(old&&await openTrip(old,{silent:true})==='ok'){toast('邀請連結的密碼找不到旅程');return}
-    setStatus();showGate(r==='missing'?'邀請連結的密碼找不到旅程，請向主揪確認':'');$('#gPass').value=joinPass;if(r!=='missing')showConnErr('timeout');return}
+    setStatus();showGate(r==='missing'?'邀請連結的密碼找不到旅程，請向 Quinie 確認':'');$('#gPass').value=joinPass;if(r!=='missing')showConnErr('timeout');return}
   const p=LS.get('ski-p');
   if(p){const r=await openTrip(p,{silent:true});if(r==='missing'){LS.del('ski-p');showGate()}else if(r==='err')setStatus('連線失敗，請檢查網路後重新整理。')}
   else{setStatus();showGate()}
