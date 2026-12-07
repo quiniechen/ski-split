@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="旅行分帳">
 <title>旅行分帳</title>
 <meta name="description" content="點連結加入旅程，大家各自記下先付的錢，自動算好誰該轉給誰。">
 <meta property="og:title" content="旅行分帳｜點我加入旅程">
@@ -142,6 +145,7 @@ textarea.copy{min-height:130px;margin-top:4px}
 .join{background:var(--t-blue);border-radius:14px;padding:16px;margin-bottom:16px}
 .join h2{margin-top:0}
 .join .cl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.join .cl button.taken{color:var(--mute);border-style:dashed}
 .join .cl button{font:inherit;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;min-height:40px;cursor:pointer;color:var(--ink)}
 .inl{display:flex;gap:8px}.inl .btn{width:auto;flex:none}
 .app.locked{visibility:hidden}.li.cur{background:var(--t-blue)}.li .go{flex:1;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0;min-height:40px}
@@ -411,9 +415,11 @@ function renderJoin(){
   const box=$('#joinBox');
   if(!myId||!canWrite||meMember()){box.innerHTML='';return}
   if(box.querySelector('#joinName')&&box.contains(document.activeElement))return;
-  const free=members.filter(m=>!m.uid);
+  const free=members.filter(m=>!m.uid),taken=members.filter(m=>m.uid);
   box.innerHTML=`<div class="join"><h2>👋 你是哪一位？</h2>
    ${free.length?`<div class="note">點自己的名字：</div><div class="cl">${free.map(m=>`<button type="button" data-claim="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div>`:''}
+   ${taken.length?`<div class="note">已在其他手機或瀏覽器使用中：</div><div class="cl">${taken.map(m=>`<button type="button" class="taken" data-taken="${esc(m.id)}">🔒 ${esc(m.name)}</button>`).join('')}</div>
+   <div class="note" id="takenTip" hidden style="background:var(--card);border-radius:8px;padding:8px 10px;margin:-6px 0 12px"></div>`:''}
    <div class="note" style="margin-bottom:6px">${free.length?'名單裡沒有你？':''}輸入暱稱加入：</div>
    <div class="inl"><input id="joinName" maxlength="20" placeholder="你的暱稱"><button class="btn pri" id="joinBtn" type="button">加入</button></div></div>`;
 }
@@ -644,6 +650,8 @@ $('#copyBtn').onclick=async()=>{
   try{await navigator.clipboard.writeText(t);a.hidden=true}catch{a.hidden=false;a.select()}
   toast('開啟 LINE，選群組送出');lineShare(t)
 };
+$('#joinBox').addEventListener('click',e=>{const t=e.target.closest('[data-taken]');if(!t)return;const tip=$('#takenTip');
+  tip.hidden=false;tip.textContent=`如果你就是 ${memName(t.dataset.taken)}（換了手機、瀏覽器，或從主畫面打開），請不要新增暱稱。傳 LINE 請 Quinie 到「設定 → 成員」幫你按「解除認領」，再回來點自己的名字。`});
 $('#joinBox').onclick=async e=>{
   const c=e.target.dataset?.claim;
   if(c){await w(()=>updateDoc(D('members/'+c),{uid:myId}),'歡迎！');return}
@@ -657,7 +665,7 @@ $('#memList').onclick=async e=>{const rm=e.target.dataset?.rm,un=e.target.datase
   if(un)await w(()=>updateDoc(D('members/'+un),{uid:null}),'已解除認領')};
 $('#renameMe').onclick=async()=>{const me=meMember(),n=$('#myName').value.trim();if(me&&n)await w(()=>updateDoc(D('members/'+me.id),{name:n}),'已更新')};
 $('#switchMe').onclick=async()=>{const me=meMember();if(me&&await w(()=>updateDoc(D('members/'+me.id),{uid:null}),'已解除認領'))location.hash='#ledger'};
-$('#leaveTrip').onclick=()=>{LS.del('ski-p');location.hash='';location.reload()};
+$('#leaveTrip').onclick=()=>{LS.del('ski-p');location.replace(location.pathname)};
 $('#ownerBox').addEventListener('click',async e=>{
   if(e.target.id==='ownerOut'){await w(()=>deleteDoc(D('owners/'+myId)),'已登出 Quinie');return}
   if(e.target.id==='ownerIn'){const p=$('#ownerPass').value;if(!p)return;
@@ -762,7 +770,9 @@ addEventListener('hashchange',route);
 
 /* ---------- import (one-time, from #import= link) ---------- */
 let pendingImport=null,joinPass='';
-try{const h=location.hash;if(h.startsWith('#join=')){joinPass=decodeURIComponent(h.slice(6));history.replaceState(null,'',location.pathname)}}catch{}
+let fromInvite=false;
+try{const h=location.hash;if(h.startsWith('#join=')){joinPass=decodeURIComponent(h.slice(6));fromInvite=true;history.replaceState(null,'',location.pathname)}
+  else{const q=new URLSearchParams(location.search).get('join');if(q)joinPass=q}}catch{}
 function parseImport(str){let t=String(str||'').trim();const i=t.indexOf('import=');if(i>=0)t=t.slice(i+7);try{t=decodeURIComponent(t)}catch{}t=t.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';
   const o=JSON.parse(decodeURIComponent(escape(atob(t))));if(!Array.isArray(o.members)||!Array.isArray(o.expenses))throw 0;return o}
 try{const h=location.hash;if(h.includes('import=')){pendingImport=parseImport(h);history.replaceState(null,'',location.pathname+'#setup')}}catch{pendingImport=null}
@@ -804,7 +814,7 @@ function gateFor(mode){$('#app').classList.add('locked');$('#gate').hidden=false
 $('#gCancel').onclick=()=>{$('#gate').hidden=true;$('#app').classList.remove('locked')};
 $('#newTrip').onclick=()=>gateFor('create');
 function inviteText(){const p=LS.get('ski-p')||'',u=location.origin+location.pathname;
-  return `🧳 加入「${meta.name||'旅程'}」分帳\n👉 ${u}#join=${encodeURIComponent(p)}\n（要密碼的話：${p}）\n\n・點自己的名字就能開始記帳\n・不會用？按右上角「?」看教學\n・請用 Safari／Chrome 開啟（LINE 裡卡住就按「⋯」→ 用瀏覽器開啟）\n・到「設定」填收款方式，方便大家還錢\n\n⭐ 開好後請「加入主畫面」，之後一點就開\n（iPhone：分享鍵 → 加入主畫面／Android：⋮ → 加到主畫面）`}
+  return `🧳 加入「${meta.name||'旅程'}」分帳\n\n⭐ 請照順序做（很重要）\n① 用 Safari／Chrome 打開：\n${u}#join=${encodeURIComponent(p)}\n（在 LINE 裡點開的話，按右上角「⋯」→ 用瀏覽器開啟）\n② 加入主畫面\n　iPhone：分享鍵 →「加入主畫面」\n　Android：右上角 ⋮ →「加到主畫面」\n③ 之後都從主畫面的圖示打開，再點自己的名字\n\n👉 這樣才不會每次都要重選自己是誰\n\n・旅程密碼：${p}\n・不會用？按右上角「?」看教學\n・到「設定」填收款方式，方便大家還錢`}
 $('#inviteBtn').onclick=async()=>{const t=inviteText();try{await navigator.clipboard.writeText(t)}catch{}toast('開啟 LINE，選群組送出');lineShare(t)};
 $('#joinTrip').onclick=()=>gateFor('join');
 $('#tripHead').onclick=()=>{location.hash='#setup';setTimeout(()=>$('#tripsH').scrollIntoView({block:'start'}),80)};
@@ -823,7 +833,8 @@ async function openTrip(pass,{silent}={}){
   let snap;try{snap=await withTimeout(getDoc(doc(fs,base)),15000)}catch(e){if(!silent)showConnErr(e?.code);return 'err'}
   if(!snap.exists())return 'missing';
   if(db&&LS.get('ski-p')!==pass)resetTripState();
-  LS.set('ski-p',pass);rememberTrip(pass,snap.data()?.name);$('#gate').hidden=true;$('#app').classList.remove('locked');db=true;canWrite=true;
+  LS.set('ski-p',pass);rememberTrip(pass,snap.data()?.name);
+  try{history.replaceState(null,'',location.pathname+'?join='+encodeURIComponent(pass)+location.hash)}catch{}$('#gate').hidden=true;$('#app').classList.remove('locked');db=true;canWrite=true;
   unsubs.forEach(u=>u());let first=true;
   const timer=setTimeout(()=>setStatus('資料暫時連不上，畫面可能不是最新的。'),10000);
   const ok=()=>{clearTimeout(timer);setStatus();if(first){first=false;maybeAutoTour()}};
@@ -866,7 +877,7 @@ route();renderAll();setStatus('連線中…');
 onAuthStateChanged(fauth,async u=>{
   if(!u){signInAnonymously(fauth).catch(e=>setStatus('登入失敗：'+(e?.code||'')+'（請確認 Firebase 已開啟匿名登入）'));return}
   if(myId===u.uid)return;myId=u.uid;
-  if(joinPass){const r=await openTrip(joinPass,{silent:true});if(r==='ok'){toast('已加入旅程！請點你的名字');return}
+  if(joinPass){const r=await openTrip(joinPass,{silent:true});if(r==='ok'){if(fromInvite)toast('已加入旅程！請點你的名字');return}
     const old=LS.get('ski-p');if(old&&await openTrip(old,{silent:true})==='ok'){toast('邀請連結的密碼找不到旅程');return}
     setStatus();showGate(r==='missing'?'邀請連結的密碼找不到旅程，請向 Quinie 確認':'');$('#gPass').value=joinPass;if(r!=='missing')showConnErr('timeout');return}
   const p=LS.get('ski-p');
