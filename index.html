@@ -235,7 +235,6 @@ textarea.copy{min-height:130px;margin-top:4px}
       <button class="btn" id="switchMe" type="button" style="margin-top:8px">這不是我（解除認領）</button>
       <h3>主揪登入</h3>
       <div id="ownerBox"></div>
-      <div id="importBox"></div>
       <h3 id="tripsH">我的旅程</h3>
       <div class="list" id="tripList"></div>
       <div class="two" style="margin-top:10px"><button class="btn" id="newTrip" type="button">＋ 建立新旅程</button><button class="btn" id="joinTrip" type="button">輸入密碼加入</button></div>
@@ -496,7 +495,7 @@ function renderSetup(force){
     ${canWrite&&isOwner&&m.uid&&m.uid!==myId?`<button type="button" data-unclaim="${esc(m.id)}">解除認領</button>`:''}</div>`).join(''):'<div class="li note">還沒有成員</div>';
   $('#renameMe').disabled=!meMember();$('#switchMe').hidden=!meMember();
   const ob=$('#ownerBox');if(!ob.contains(document.activeElement))ob.innerHTML=isOwner?`<div class="li" style="background:var(--okbg);border-radius:12px"><div class="g">✅ 這支手機已是主揪身分</div><button type="button" id="ownerOut">登出主揪</button></div>`:`<div class="inl"><input id="ownerPass" type="password" placeholder="主揪密碼" autocomplete="off"><button class="btn" id="ownerIn" type="button">登入</button></div><p class="note">只有主揪需要：登入後可改旅程設定、移除成員、修改所有人的帳。</p>`;
-  renderImport();renderPay();renderTrips();
+  renderPay();renderTrips();
 }
 function renderAll(){renderTop();renderJoin();renderList();renderSettle();renderStats();renderSetup()}
 
@@ -772,17 +771,6 @@ $('#payBox').addEventListener('click',async e=>{if(e.target.id!=='pSave')return;
   const pay={linepay:c('pLine'),linepayNote:v('pLineNote'),cashTWD:c('pTWD'),cashJPY:c('pJPY'),bank:c('pBank'),bankName:v('pBankName'),bankCode:v('pBankCode').replace(/\D/g,''),bankAcct:v('pBankAcct').replace(/[^\d-]/g,''),note:v('pNote')};
   if(pay.bank&&!pay.bankAcct){toast('請填銀行帳號');return}
   e.target.blur();await w(()=>updateDoc(D('members/'+me.id),{pay}),'已儲存收款方式')});
-function renderImport(){const b=$('#importBox');if(!isOwner){b.innerHTML='';return}
-  if(b.contains(document.activeElement))return;
-  b.innerHTML=`<h3>匯入舊資料</h3>`+(pendingImport?`<div class="banner">要匯入 ${pendingImport.members.length} 位成員、${pendingImport.expenses.length} 筆帳目嗎？（同 ID 的資料會被覆蓋）</div><button class="btn pri" id="doImport" type="button">匯入</button>`:
-   `<p class="note" style="margin-top:0">把 Claude 給你的匯入碼（或整段匯入連結）貼在下面：</p><textarea id="impCode" rows="3" style="min-height:80px;font-size:13px" placeholder="貼上匯入碼"></textarea><button class="btn" id="chkImport" type="button" style="margin-top:8px">讀取匯入碼</button>`)}
-$('#importBox').addEventListener('click',e=>{if(e.target.id!=='chkImport')return;try{pendingImport=parseImport($('#impCode').value);document.activeElement?.blur?.();$('#importBox').innerHTML='';renderImport()}catch{toast('匯入碼讀不到，請確認有完整複製')}});
-$('#importBox').addEventListener('click',async e=>{if(e.target.id!=='doImport'||!pendingImport)return;e.target.disabled=true;
-  try{const P=pendingImport;let b=writeBatch(fs),n=0;
-    for(const m of P.members){b.set(D('members/'+m.id),{name:String(m.name).slice(0,20),uid:null,at:Number(m.at)||Date.now()});n++}
-    for(const x of P.expenses){const d={...x};delete d.id;d.by=myId;d.updBy=myId;b.set(D('expenses/'+x.id),d);n++}
-    if(P.meta)b.update(doc(fs,base),{name:P.meta.name||meta.name,base:P.meta.base||meta.base,rates:P.meta.rates||meta.rates});
-    await b.commit();pendingImport=null;renderImport();toast(`已匯入 ${n} 筆`)}catch(err){e.target.disabled=false;toast('匯入失敗：'+(err?.code||''))}});
 
 /* ---------- connect ---------- */
 function setStatus(msg){const s=$('#status');s.innerHTML=msg?`<div class="banner">${esc(msg)}</div>`:''}
