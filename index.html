@@ -235,6 +235,9 @@ textarea.copy{min-height:130px;margin-top:4px}
       <button class="btn" id="switchMe" type="button" style="margin-top:8px">這不是我（解除認領）</button>
       <h3>主揪登入</h3>
       <div id="ownerBox"></div>
+      <h3>邀請朋友</h3>
+      <button class="btn pri" id="inviteBtn" type="button">📨 傳邀請到 LINE（含網址和旅程密碼）</button>
+      <p class="note">朋友點邀請裡的連結會自動帶入密碼；沒有自動帶入時，照訊息裡的密碼輸入即可。</p>
       <h3 id="tripsH">我的旅程</h3>
       <div class="list" id="tripList"></div>
       <div class="two" style="margin-top:10px"><button class="btn" id="newTrip" type="button">＋ 建立新旅程</button><button class="btn" id="joinTrip" type="button">輸入密碼加入</button></div>
@@ -749,7 +752,8 @@ function route(){
 addEventListener('hashchange',route);
 
 /* ---------- import (one-time, from #import= link) ---------- */
-let pendingImport=null;
+let pendingImport=null,joinPass='';
+try{const h=location.hash;if(h.startsWith('#join=')){joinPass=decodeURIComponent(h.slice(6));history.replaceState(null,'',location.pathname)}}catch{}
 function parseImport(str){let t=String(str||'').trim();const i=t.indexOf('import=');if(i>=0)t=t.slice(i+7);try{t=decodeURIComponent(t)}catch{}t=t.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';
   const o=JSON.parse(decodeURIComponent(escape(atob(t))));if(!Array.isArray(o.members)||!Array.isArray(o.expenses))throw 0;return o}
 try{const h=location.hash;if(h.includes('import=')){pendingImport=parseImport(h);history.replaceState(null,'',location.pathname+'#setup')}}catch{pendingImport=null}
@@ -790,6 +794,9 @@ function gateFor(mode){$('#app').classList.add('locked');$('#gate').hidden=false
   $('#gCancel').hidden=!db;$('#nBtn').disabled=false;$('#gBtn').disabled=false;$('#gPass').value='';$('#nTrip').value='';$('#nOwner').value='';$('#nOwner2').value='';setTimeout(()=>(mode==='create'?$('#nTrip'):$('#gPass')).focus(),100)}
 $('#gCancel').onclick=()=>{$('#gate').hidden=true;$('#app').classList.remove('locked')};
 $('#newTrip').onclick=()=>gateFor('create');
+function inviteText(){const p=LS.get('ski-p')||'',u=location.origin+location.pathname;
+  return `⛷️ 邀請你加入「${meta.name||'滑雪之旅'}」分帳\n\n① 點這個連結（會自動帶入密碼）：\n${u}#join=${encodeURIComponent(p)}\n\n② 如果要你輸入旅程密碼：${p}\n\n③ 點自己的名字，就能開始記帳\n\n💡 記得到「設定 → 我的收款方式」填 LINE Pay／現金／銀行帳號，方便大家還錢`}
+$('#inviteBtn').onclick=async()=>{const t=inviteText();try{await navigator.clipboard.writeText(t)}catch{}toast('開啟 LINE，選群組送出');lineShare(t)};
 $('#joinTrip').onclick=()=>gateFor('join');
 $('#tripHead').onclick=()=>{location.hash='#setup';setTimeout(()=>$('#tripsH').scrollIntoView({block:'start'}),80)};
 $('#tripList').addEventListener('click',e=>{const g=e.target.closest('[data-trip]'),f=e.target.dataset?.forget;const L=renderTrips.list||[];
@@ -844,6 +851,9 @@ route();renderAll();setStatus('連線中…');
 onAuthStateChanged(fauth,async u=>{
   if(!u){signInAnonymously(fauth).catch(e=>setStatus('登入失敗：'+(e?.code||'')+'（請確認 Firebase 已開啟匿名登入）'));return}
   if(myId===u.uid)return;myId=u.uid;
+  if(joinPass){const r=await openTrip(joinPass,{silent:true});if(r==='ok'){toast('已加入旅程！請點你的名字');return}
+    const old=LS.get('ski-p');if(old&&await openTrip(old,{silent:true})==='ok'){toast('邀請連結的密碼找不到旅程');return}
+    setStatus();showGate(r==='missing'?'邀請連結的密碼找不到旅程，請向主揪確認':'連線失敗，請檢查網路');return}
   const p=LS.get('ski-p');
   if(p){const r=await openTrip(p,{silent:true});if(r==='missing'){LS.del('ski-p');showGate()}else if(r==='err')setStatus('連線失敗，請檢查網路後重新整理。')}
   else{setStatus();showGate()}
