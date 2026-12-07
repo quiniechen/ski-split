@@ -804,7 +804,7 @@ function gateFor(mode){$('#app').classList.add('locked');$('#gate').hidden=false
 $('#gCancel').onclick=()=>{$('#gate').hidden=true;$('#app').classList.remove('locked')};
 $('#newTrip').onclick=()=>gateFor('create');
 function inviteText(){const p=LS.get('ski-p')||'',u=location.origin+location.pathname;
-  return `🧳 邀請你加入「${meta.name||'旅程'}」分帳\n\n① 點這個連結（會自動帶入密碼）：\n${u}#join=${encodeURIComponent(p)}\n\n② 如果要你輸入旅程密碼：${p}\n\n③ 點自己的名字，就能開始記帳\n\n💡 記得到「設定 → 我的收款方式」填 LINE Pay／現金／銀行帳號，方便大家還錢`}
+  return `🧳 邀請你加入「${meta.name||'旅程'}」分帳\n\n① 點這個連結（會自動帶入密碼）：\n${u}#join=${encodeURIComponent(p)}\n\n② 如果要你輸入旅程密碼：${p}\n\n③ 點自己的名字，就能開始記帳\n\n⚠️ 請用 Safari 或 Chrome 開啟：在 LINE／Facebook 裡點開若一直顯示「檢查中」，請按右上角「⋯」選「用瀏覽器開啟」\n\n📱 用 Safari 或 Chrome 開過一次後，建議把網頁加入主畫面，之後就能像 App 一樣直接點開：\n・iPhone（Safari）：按下方分享鍵 →「加入主畫面」\n・Android（Chrome）：按右上角「⋮」→「加到主畫面」\n\n💡 記得到「設定 → 我的收款方式」填 LINE Pay／現金／銀行帳號，方便大家還錢`}
 $('#inviteBtn').onclick=async()=>{const t=inviteText();try{await navigator.clipboard.writeText(t)}catch{}toast('開啟 LINE，選群組送出');lineShare(t)};
 $('#joinTrip').onclick=()=>gateFor('join');
 $('#tripHead').onclick=()=>{location.hash='#setup';setTimeout(()=>$('#tripsH').scrollIntoView({block:'start'}),80)};
